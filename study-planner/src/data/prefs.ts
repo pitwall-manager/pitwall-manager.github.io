@@ -8,10 +8,8 @@ export interface Prefs {
   lastSubjectId?: string;
   penInk: PenInk;
   tool: 'pen' | 'eraser';
-  /** 손가락·마우스로도 필기 (펜이 없는 기기용). 끄면 펜슬/S펜만 필기 */
-  fingerInk: boolean;
-  /** 페이지 넘김: auto(기기 성능 보고 결정) / simple */
-  flip: 'auto' | 'simple';
+  /** 필기 모드: 켜면 펜·손가락·마우스 모두 필기, 끄면 아무것도 필기 안 됨 (글자 입력/체크만) */
+  ink: boolean;
   sound: boolean;
   haptics: boolean;
   /** 속지 무늬 */
@@ -26,11 +24,12 @@ export interface Prefs {
 }
 
 const KEY = 'planner.prefs';
-const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum', penInk: 'black', tool: 'pen', fingerInk: false, flip: 'auto', sound: true, haptics: true, inner: 'plain', coverColor: 'kraft', coverTitle: '' };
+const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum', penInk: 'black', tool: 'pen', ink: false, sound: true, haptics: true, inner: 'plain', coverColor: 'kraft', coverTitle: '' };
 
 let current: Prefs = (() => {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const { fingerInk: _f, flip: _p, ...saved } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;
   }

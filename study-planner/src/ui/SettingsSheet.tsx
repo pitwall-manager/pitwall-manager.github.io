@@ -67,15 +67,11 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         ))}
       </div>
 
-      <h3 className="sheet-h3">필기와 넘김</h3>
+      <h3 className="sheet-h3">필기</h3>
       <div className="font-opts">
-        <button type="button" className={`font-opt ${prefs.fingerInk ? 'is-on' : ''}`} onClick={() => setPrefs({ fingerInk: !prefs.fingerInk })}>
-          <span>손가락·마우스로도 필기</span>
-          <span className="print print-tiny">{prefs.fingerInk ? '켬' : '끔 · 펜슬/S펜만 필기'}</span>
-        </button>
-        <button type="button" className="font-opt" onClick={() => setPrefs({ flip: prefs.flip === 'auto' ? 'simple' : 'auto' })}>
-          <span>페이지 넘김</span>
-          <span className="print print-tiny">{prefs.flip === 'auto' ? '종이처럼 휘어지게' : '간단하게 (저사양)'}</span>
+        <button type="button" className={`font-opt ${prefs.ink ? 'is-on' : ''}`} onClick={() => setPrefs({ ink: !prefs.ink })}>
+          <span>필기 모드</span>
+          <span className="print print-tiny">{prefs.ink ? '켬 · 펜/손가락으로 쓰기' : '끔 · 글자 입력과 체크만'}</span>
         </button>
       </div>
 

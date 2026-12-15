@@ -26,7 +26,6 @@ export function Cover({ left, onClose }: { left: number; onClose: () => void }) 
   };
   return (
     <>
-    {left > 0 && <div className={`cover-shade ${opening ? 'is-opening' : ''}`} style={{ width: left + 12, height: PAGE_H + 20 }} />}
     <div className={`cover ${opening ? 'is-opening' : ''}`} style={{ left, width: PAGE_W, height: PAGE_H, ['--cover' as string]: c.color, ['--cover-ink' as string]: c.ink }}>
       <div className="cover-board" />
       <div className="cover-content">

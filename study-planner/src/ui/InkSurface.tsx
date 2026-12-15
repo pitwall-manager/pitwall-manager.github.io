@@ -64,9 +64,8 @@ const InkPaths = memo(function InkPaths({ strokes, writing }: { strokes: Stroke[
 
 /**
  * 페이지 본문 위의 필기 레이어.
- * - 펜슬/S펜(pointerType 'pen')은 항상 필기, 손가락/마우스는 '손가락 필기'를 켰을 때만
- * - 그 외 입력은 그대로 아래로 통과 → 글자 입력, 체크, 페이지 넘김
- * - 펜으로 버튼(체크박스 등)을 톡 누르면 버튼이 눌린다
+ * - '필기'를 켜면 펜슬/S펜·손가락·마우스 모두 필기, 끄면 모든 입력이 아래로 통과 → 글자 입력, 체크
+ * - 필기 중에도 버튼(체크박스 등)을 톡 누르면 버튼이 눌린다
  */
 export function InkSurface({
   date, strokes, interactive, writing, children,
@@ -86,7 +85,7 @@ export function InkSurface({
     if (!el || !interactive) return;
     const onTouch = (e: TouchEvent) => {
       const t = e.touches[0] as Touch & { touchType?: string };
-      if (t?.touchType === 'stylus') e.preventDefault();
+      if (t?.touchType === 'stylus' && getPrefs().ink) e.preventDefault();
     };
     el.addEventListener('touchstart', onTouch, { passive: false });
     return () => el.removeEventListener('touchstart', onTouch);
@@ -109,8 +108,8 @@ export function InkSurface({
   const onPointerDown = (e: React.PointerEvent) => {
     if (!interactive || getDecoUi().on) return;
     const prefs = getPrefs();
+    if (!prefs.ink) return;
     const isPen = e.pointerType === 'pen';
-    if (!isPen && !prefs.fingerInk) return;
     const penEraser = isPen && (e.button === 5 || (e.buttons & 32) !== 0);
     if (e.button !== 0 && !penEraser) return;
     if ((e.target as Element).closest('.no-ink')) return; // 옮겨쓰기 카드 등
@@ -163,6 +162,12 @@ export function InkSurface({
     const tap = !s.moved && e.timeStamp - s.t0 < 300;
     // 펜으로 버튼 톡 → 버튼 동작 (click 이벤트가 그대로 간다). 점 획은 남기지 않음
     if (tap && s.target?.closest('button')) return;
+    // 손가락/마우스로 입력칸을 톡 → 필기 중이어도 바로 글자 입력 (펜 톡은 점으로 남김)
+    const field = tap && !s.pen ? s.target?.closest<HTMLInputElement>('input, textarea') : null;
+    if (field) {
+      field.focus();
+      return;
+    }
     if (s.moved) {
       // 드래그 끝에 생기는 click은 막기
       const block = (ev: MouseEvent) => {

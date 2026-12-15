@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DESK_TEXTURE, HAND_FONTS, PAPERS } from '../assets/registry';
-import { type DateKey, addDays, diffDays, todayKey } from '../core/day';
+import { type DateKey, addDays, diffDays, parseKey, todayKey, weekdayKo } from '../core/day';
 import { dateOfRef, refForDate, type PageRef, type Section } from '../core/periods';
 import { dayStore, weekStore, monthStore, yearStore } from '../data/stores';
 import { DailyPage } from './DailyPage';
@@ -11,13 +11,12 @@ import { isIOS, isStandalone } from './install';
 import { getPrefs, setPrefs as savePrefs } from '../data/prefs';
 import { MonthPage, monthKey } from './MonthPage';
 import { Page } from './Page';
-import type { Side } from './FlipBook';
 import { DecoDrawer } from './DecoDrawer';
 import { Cover } from './Cover';
 import { decoStore, setDecoUi, useDecoUi } from '../data/deco';
 import { usePrefs } from '../data/prefs';
 import { requestPersistentStorage } from '../data/repo';
-import { FlipBook, type FlipBookHandle } from './FlipBook';
+import { Pager, type PagerHandle, type Side } from './Pager';
 import { PenTools } from './PenTools';
 import { DdaySheet } from './DdaySheet';
 import { IndexTabs } from './IndexTabs';
@@ -40,7 +39,24 @@ function useViewport() {
 
 const TAB_W = 44; // 설계 단위 (종이와 같이 scale됨)
 const PAD = 14;
-const NAV_H = 52 + 78; // 펜 꽂이 + 타이머 카드
+const NAV_H = 44 + 52 + 78; // 쪽 넘김 버튼 + 펜 꽂이 + 타이머 카드
+
+/** 쪽 넘김 버튼 사이에 보이는 지금 쪽 이름 */
+function pageLabel(r: PageRef, spread: boolean): string {
+  const d = dateOfRef(r);
+  const { y, m, d: dd } = parseKey(d);
+  if (r.section === 'day') {
+    if (!spread) return `${m}월 ${dd}일 (${weekdayKo(d)})`;
+    const n = parseKey(addDays(d, 1));
+    return n.m === m ? `${m}월 ${dd}–${n.d}일` : `${m}/${dd} – ${n.m}/${n.d}`;
+  }
+  if (r.section === 'week') {
+    const e = parseKey(addDays(d, 6));
+    return `${m}/${dd} – ${e.m}/${e.d} 주간`;
+  }
+  if (r.section === 'month') return `${y}년 ${m}월`;
+  return `${y}년 통계`;
+}
 
 export function App() {
   const prefs = usePrefs();
@@ -82,6 +98,7 @@ export function App() {
     const root = document.documentElement;
     root.dataset.paper = prefs.paper;
     root.dataset.inner = prefs.inner;
+    root.dataset.ink = prefs.ink ? 'on' : 'off';
     root.style.setProperty('--paper-texture', `url(${PAPERS[prefs.paper].texture})`);
     root.style.setProperty('--paper-color', PAPERS[prefs.paper].color);
     root.style.setProperty('--desk-texture', `url(${DESK_TEXTURE})`);
@@ -100,14 +117,14 @@ export function App() {
     return () => clearTimeout(id);
   }, []);
 
-  const book = useRef<FlipBookHandle>(null);
+  const book = useRef<PagerHandle>(null);
   // PC: 화살표 키로 넘기기. 입력 중엔 화살표가 커서 이동에 쓰이도록 무시
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
-      if (e.key === 'ArrowRight') book.current?.flip(1);
-      if (e.key === 'ArrowLeft') book.current?.flip(-1);
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') book.current?.go(1);
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') book.current?.go(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -121,14 +138,14 @@ export function App() {
 
   /** 인덱스 탭: 지금 보던 날짜 근처로 */
   const onSection = (sec: Section) => {
-    if (sec === 'stats') return book.current?.flipTo(norm(refForDate('stats', shown.section === 'stats' ? todayKey() : viewDate)));
+    if (sec === 'stats') return book.current?.goTo(norm(refForDate('stats', shown.section === 'stats' ? todayKey() : viewDate)));
     const today = todayKey();
     const span = shown.section === 'day' ? (spread ? 2 : 1) : shown.section === 'week' ? 7 : 31;
     const inView = shown.section === 'stats' || diffDays(viewDate, today) >= 0 && diffDays(viewDate, today) < span;
     const focusDate = sec === 'day' && shown.section === 'day' ? today : inView ? today : viewDate;
-    book.current?.flipTo(norm(refForDate(sec, focusDate)));
+    book.current?.goTo(norm(refForDate(sec, focusDate)));
   };
-  const openDay = useCallback((d: DateKey) => book.current?.flipTo(refForDate('day', d)), []);
+  const openDay = useCallback((d: DateKey) => book.current?.goTo(refForDate('day', d)), []);
 
   const openDday = useCallback(() => setSheet('dday'), []);
   const isToday = shown.section === 'day' && viewDate === todayKey();
@@ -151,15 +168,7 @@ export function App() {
     <div className="desk">
       <div className="notebook-wrap" style={{ width: (pagesW + TAB_W) * scale, height: PAGE_H * scale }}>
         <div className="notebook" style={{ width: pagesW + TAB_W, height: PAGE_H, transform: `scale(${scale})` }}>
-          <FlipBook
-            ref={book}
-            anchor={shown}
-            onAnchor={setView}
-            spread={spread}
-            scale={scale}
-            renderPage={renderPage}
-            onToast={setToast}
-          />
+          <Pager ref={book} anchor={shown} onAnchor={setView} spread={spread} renderPage={renderPage} />
           <div className="tabs-anchor" style={{ left: pagesW }}>
             <IndexTabs active={shown.section} onSelect={onSection} onSettings={() => setSheet('settings')} onCover={() => setCover(true)} />
           </div>
@@ -171,8 +180,13 @@ export function App() {
         <DecoDrawer fallbackPage={keyOf(shown)} />
       ) : (
         <>
-          <PenTools onToday={() => book.current?.flipTo(refForDate('day', todayKey()))} isToday={isToday}
-            onDeco={() => setDecoUi({ on: true, target: keyOf(shown), selected: null })} />
+          <nav className="page-nav" aria-label="쪽 넘기기">
+            <button type="button" className="page-nav-btn" onClick={() => book.current?.go(-1)} aria-label="이전 쪽">‹</button>
+            <span className="page-nav-label">{pageLabel(shown, spread)}</span>
+            <button type="button" className="page-nav-btn" onClick={() => book.current?.go(1)} aria-label="다음 쪽">›</button>
+            <button type="button" className={`desk-btn desk-btn--small page-nav-today ${isToday ? 'is-dim' : ''}`} onClick={() => book.current?.goTo(refForDate('day', todayKey()))}>오늘</button>
+          </nav>
+          <PenTools onDeco={() => setDecoUi({ on: true, target: keyOf(shown), selected: null })} />
           <TimerBar onFocus={() => setFocus(true)} />
         </>
       )}

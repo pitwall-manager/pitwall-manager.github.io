@@ -610,18 +610,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 /* ───────── 노트 / 페이지 넘김 ───────── */
 .notebook-pages { position: absolute; top: 0; left: 0; z-index: 1; }
-.flip { position: absolute; top: 0; width: 560px; height: 792px; transform-origin: 50% 50%; z-index: 3; pointer-events: none; }
-.flip-slot { position: absolute; inset: 0; transform-origin: 50% 50%; z-index: 1; } /* 같은 z-index → DOM 순서대로 쌓임 */
-.flip-slot > .page, .flip-ghost .page { left: 0 !important; }
-.flip-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; }
-.flip-flap-shadow { position: absolute; inset: 0; z-index: 1; filter: drop-shadow(0 0 7px rgba(30, 18, 6, 0.28)); }
-.flip-flap { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform, clip-path; }
-.flip-flap .page-paper { box-shadow: none !important; border-radius: 0 !important; }
-.flip-ghost { position: absolute; inset: 0; opacity: 0.11; }
-.flip-ghost .page-paper, .flip-ghost .page-binding { display: none; }
-.flip-edge { position: absolute; top: 0; height: 792px; z-index: 6; touch-action: none; cursor: grab; }
-.flip-edge--next:hover { background: linear-gradient(to left, rgba(60, 40, 20, 0.07), transparent); }
-.flip-edge--prev:hover { background: linear-gradient(to right, rgba(60, 40, 20, 0.07), transparent); }
 .is-copy, .is-copy * { pointer-events: none !important; }
 .simple-next .page { animation: slide-next 0.26s ease-out; }
 .simple-prev .page { animation: slide-prev 0.26s ease-out; }
@@ -629,7 +617,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 @keyframes slide-prev { from { transform: translateX(-26px); opacity: 0.35; } }
 
 /* ───────── 필기 ───────── */
-.ink-surface { position: relative; width: 100%; height: 100%; touch-action: none; }
+.ink-surface { position: relative; width: 100%; height: 100%; }
+:root[data-ink='on'] .ink-surface.is-interactive { touch-action: none; }
 .ink-layer { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 4; }
 .ink-writing { animation: ink-in 0.32s ease-out both; }
 @keyframes ink-in { from { opacity: 0; } }
@@ -822,8 +811,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .deco-tip { flex-basis: 100%; }
 
 /* ───────── 표지 ───────── */
-.cover { position: absolute; top: 0; z-index: 9; transform-origin: 0 50%; transition: transform 0.85s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.85s; perspective: 2000px; }
-.cover.is-opening { transform: perspective(2200px) rotateY(-165deg); opacity: 0; }
+.cover { position: absolute; top: 0; z-index: 9; transform-origin: 0 50%; transition: transform 0.85s cubic-bezier(0.5, 0, 0.6, 1); perspective: 2000px; }
+.cover.is-opening { transform: perspective(2200px) rotateY(-91deg); }
 .cover-board {
   position: absolute; inset: -6px -8px -6px -2px; border-radius: 4px 12px 12px 4px;
   background-color: var(--cover);
@@ -850,8 +839,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .cap-cap { animation: cap-off 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; transform-origin: 67px 15px; }
 @keyframes cap-off { 0% { transform: none; } 40% { transform: translateX(6px); } 100% { transform: translate(22px, -14px) rotate(35deg); } }
 @keyframes cap-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
-.cover-shade { position: absolute; left: -12px; top: -10px; z-index: 8; background: linear-gradient(160deg, #66574a, #54483c); box-shadow: 0 0 30px 24px #5c4f42; transition: opacity 0.6s 0.25s; }
-.cover-shade.is-opening { opacity: 0; }
 .cover-hint { position: absolute; bottom: 14px; pointer-events: none; }
 
 /* ───────── 통계 ───────── */
@@ -900,3 +887,23 @@ rect.s-heat.is-link { cursor: pointer; }
 .backup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .backup-row .font-opt { cursor: pointer; }
 .backup-row .font-opt { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; font-size: 15px; }
+
+/* 표지를 덮은 동안 양면의 왼쪽 장은 숨김 → 닫힌 책처럼. 열리면 서서히 나타남 */
+.page--left, .spread-gutter { transition: opacity 0.5s ease 0.3s; }
+.notebook:has(.cover:not(.is-opening)) .page--left,
+.notebook:has(.cover:not(.is-opening)) .spread-gutter { opacity: 0; transition: none; }
+
+/* 쪽 넘김 버튼 */
+.page-nav { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; }
+.page-nav-btn {
+  width: 44px; height: 36px; border: 0; border-radius: 18px; cursor: pointer;
+  background: rgba(246, 239, 223, 0.92); color: #3b342c; font-size: 26px; line-height: 1; padding-bottom: 3px;
+  box-shadow: 0 2px 4px rgba(20, 12, 4, 0.35);
+}
+.page-nav-btn:active { transform: translateY(1px); box-shadow: 0 1px 2px rgba(20, 12, 4, 0.35); }
+.page-nav-label { min-width: 150px; text-align: center; color: #f3ead8; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.page-nav-today { margin-left: 4px; }
+.ink-toggle { display: inline-flex; align-items: center; gap: 5px; }
+.pen-tools { align-items: center; }
+.pen-tools.is-ink { align-items: flex-end; }
+.pen-tools.is-ink .desk-btn--small { align-self: center; }
