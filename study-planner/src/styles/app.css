@@ -937,3 +937,6 @@ rect.s-heat.is-link { cursor: pointer; }
 .focus-music { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 4px; }
 .focus-music .music-btn { width: 34px; height: 34px; font-size: 12px; }
 .focus-music-title { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.music-album-h { display: flex; justify-content: space-between; align-items: baseline; }
+.music-count { font-weight: 400; margin-left: 4px; }
+.music-album-h .link-btn { font-size: 11px; letter-spacing: 0; }

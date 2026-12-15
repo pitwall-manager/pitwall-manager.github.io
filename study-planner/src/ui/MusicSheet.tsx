@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TRACKS } from '../assets/music';
+import { ALBUMS, TRACKS, type Album } from '../assets/music';
 import { checkSaved, next, play, position, saveAll, seek, setVolume, toggle, useMusic } from '../data/music';
 import { setPrefs, usePrefs } from '../data/prefs';
 import { HighlightSwatch } from './Highlight';
@@ -19,14 +19,13 @@ export function MusicSheet({ onClose }: { onClose: () => void }) {
     return () => clearInterval(id);
   }, []);
   const cur = TRACKS.find((t) => t.id === m.trackId) ?? TRACKS[0];
-  const allSaved = TRACKS.every((t) => m.saved.has(t.id));
 
   return (
     <Sheet title="공부 음악" onClose={onClose}>
       <div className="music-now">
         <div className="music-title">
           <span className="hand music-title-name">{cur.title}</span>
-          <span className="print print-tiny">{cur.composer} · {cur.performer}</span>
+          <span className="print print-tiny">{ALBUMS[cur.album].title} · {ALBUMS[cur.album].performer}</span>
         </div>
         <input className="music-seek" type="range" min={0} max={Math.max(1, Math.floor(pos.d))} step={1} value={Math.floor(pos.t)}
           onChange={(e) => seek(Number(e.target.value))} aria-label="재생 위치" />
@@ -45,37 +44,54 @@ export function MusicSheet({ onClose }: { onClose: () => void }) {
         {m.error && <p className="sheet-note"><b>{m.error}</b></p>}
       </div>
 
-      <ol className="music-list">
-        {TRACKS.map((t, i) => (
-          <li key={t.id}>
-            <button type="button" className={`music-row ${t.id === m.trackId ? 'is-on' : ''}`} onClick={() => play(t.id)}>
-              <span className="print print-tiny music-no">{i + 1}</span>
-              <span className="music-row-text">
-                {t.id === m.trackId && <HighlightSwatch className="music-hl" color="yellow" width={150} height={13} seedKey={`mu-${t.id}`} />}
-                <span className="hand music-row-title">{t.title}</span>
-                <span className="print print-tiny">{t.composer}</span>
-              </span>
-              <span className="print print-tiny music-dur">{m.saved.has(t.id) ? '✓ ' : ''}{mmss(t.seconds)}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      {(Object.keys(ALBUMS) as Album[]).map((alb) => {
+        const list = TRACKS.filter((t) => t.album === alb);
+        const albSaved = list.every((t) => m.saved.has(t.id));
+        return (
+          <section key={alb} className="music-album">
+            <h3 className="sheet-h3 music-album-h">
+              <span>{ALBUMS[alb].title} <span className="music-count">{list.length}곡</span></span>
+              <button type="button" className="link-btn" disabled={!!saving || albSaved}
+                onClick={() => { setSaving('0'); saveAll((d, n) => setSaving(`${d}/${n}`), alb).finally(() => setSaving(null)); }}>
+                {albSaved ? '저장됨 ✓' : saving ? `받는 중 ${saving}` : '오프라인 저장'}
+              </button>
+            </h3>
+            <ol className="music-list">
+              {list.map((t, i) => {
+                const sec = m.durations[t.id] || t.seconds;
+                return (
+                  <li key={t.id}>
+                    <button type="button" className={`music-row ${t.id === m.trackId ? 'is-on' : ''}`} onClick={() => play(t.id)}>
+                      <span className="print print-tiny music-no">{i + 1}</span>
+                      <span className="music-row-text">
+                        {t.id === m.trackId && <HighlightSwatch className="music-hl" color="yellow" width={150} height={13} seedKey={`mu-${t.id}`} />}
+                        <span className="hand music-row-title">{t.title}</span>
+                      </span>
+                      <span className="print print-tiny music-dur">{m.saved.has(t.id) ? '✓ ' : ''}{sec ? mmss(sec) : ''}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
 
       <div className="font-opts" style={{ marginTop: 10 }}>
         <button type="button" className={`font-opt ${prefs.musicWithTimer ? 'is-on' : ''}`} onClick={() => setPrefs({ musicWithTimer: !prefs.musicWithTimer })}>
           <span>타이머랑 같이 재생</span>
           <span className="print print-tiny">{prefs.musicWithTimer ? '켬 · 시작하면 재생, 멈추면 정지' : '끔'}</span>
         </button>
-        <button type="button" className={`font-opt ${allSaved ? 'is-on' : ''}`} disabled={!!saving || allSaved}
-          onClick={() => { setSaving('0'); saveAll((d, n) => setSaving(`${d}/${n}`)).finally(() => setSaving(null)); }}>
-          <span>오프라인용으로 모두 저장</span>
-          <span className="print print-tiny">{allSaved ? '저장됨 ✓' : saving ? `받는 중 ${saving}` : '한 번 들은 곡은 자동 저장'}</span>
+        <button type="button" className={`font-opt ${prefs.musicShuffle ? 'is-on' : ''}`} onClick={() => setPrefs({ musicShuffle: !prefs.musicShuffle })}>
+          <span>섞어 듣기</span>
+          <span className="print print-tiny">{prefs.musicShuffle ? '켬' : '끔 · 순서대로'}</span>
         </button>
       </div>
 
       <p className="sheet-note">
         모든 곡은 저작권이 없는 퍼블릭 도메인/CC0 녹음이에요 (출처: Wikimedia Commons, 처음 들을 때 인터넷 필요).
-        {[...new Set(TRACKS.map((t) => t.performer))].map((p) => <span key={p}><br />연주: {p}</span>)}
+        <br />연주: Kimiko Ishizaka (Open Goldberg Variations · Open Well-Tempered Clavier, CC0)
+        <br />오프라인 저장은 곡당 약 1MB/분이라 와이파이에서 받는 걸 추천해요.
       </p>
     </Sheet>
   );

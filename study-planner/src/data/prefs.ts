@@ -21,6 +21,7 @@ export interface Prefs {
   musicTrack?: string;
   musicVolume: number;
   musicWithTimer: boolean;
+  musicShuffle?: boolean;
   /** 백업 알림 '나중에' 를 누른 시각 */
   backupSnoozedAt?: number;
   iosHintDismissed?: boolean;

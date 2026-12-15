@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { TRACKS, trackUrl, type Track } from '../assets/music';
+import { ALBUMS, TRACKS, trackUrl, type Track } from '../assets/music';
 import { getPrefs, setPrefs } from './prefs';
 
 /**
@@ -12,10 +12,16 @@ export interface MusicState {
   loading: boolean;
   error: string | null;
   saved: Set<string>; // 오프라인 저장된 곡
+  durations: Record<string, number>; // 재생해 보고 알게 된 실제 길이
 }
 
+const DUR_KEY = 'planner.music.dur';
+const loadDur = (): Record<string, number> => {
+  try { return JSON.parse(localStorage.getItem(DUR_KEY) ?? '{}'); } catch { return {}; }
+};
+
 const first = () => (TRACKS.find((t) => t.id === getPrefs().musicTrack) ?? TRACKS[0]).id;
-let state: MusicState = { trackId: first(), playing: false, loading: false, error: null, saved: new Set() };
+let state: MusicState = { trackId: first(), playing: false, loading: false, error: null, saved: new Set(), durations: loadDur() };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<MusicState>) => {
   state = { ...state, ...patch };
@@ -40,6 +46,13 @@ function el(): HTMLAudioElement {
   audio.preload = 'auto';
   audio.volume = getPrefs().musicVolume;
   audio.addEventListener('ended', () => next(1, true));
+  audio.addEventListener('loadedmetadata', () => {
+    const d = Math.round(audio!.duration);
+    if (!d || !isFinite(d) || state.durations[state.trackId] === d) return;
+    const durations = { ...state.durations, [state.trackId]: d };
+    localStorage.setItem(DUR_KEY, JSON.stringify(durations));
+    set({ durations });
+  });
   audio.addEventListener('pause', () => state.playing && set({ playing: false }));
   audio.addEventListener('play', () => !state.playing && set({ playing: true }));
   setupMediaSession();
@@ -102,7 +115,10 @@ export const toggle = () => (state.playing ? pause() : play());
 
 export function next(dir: 1 | -1 = 1, auto = false) {
   const i = TRACKS.findIndex((t) => t.id === state.trackId);
-  const n = TRACKS[(i + dir + TRACKS.length) % TRACKS.length];
+  let n = TRACKS[(i + dir + TRACKS.length) % TRACKS.length];
+  if (getPrefs().musicShuffle && TRACKS.length > 1) {
+    do n = TRACKS[Math.floor(Math.random() * TRACKS.length)]; while (n.id === state.trackId);
+  }
   if (audio) audio.currentTime = 0;
   if (state.playing || auto) play(n.id);
   else {
@@ -118,17 +134,19 @@ export function setVolume(v: number) {
 }
 
 /** 곡 전체를 미리 받아 두기 (오프라인용) */
-export async function saveAll(onProgress?: (done: number, total: number) => void) {
+export async function saveAll(onProgress?: (done: number, total: number) => void, album?: Track['album']) {
   let done = 0;
-  for (const t of TRACKS) {
+  const list = TRACKS.filter((t) => !album || t.album === album);
+  for (const t of list) {
     try {
-      const res = await fetch(srcOf(t));
+      if (state.saved.has(t.id)) { onProgress?.(++done, list.length); continue; }
+      const res = await fetch(srcOf(t), { mode: 'cors' });
       if (res.ok) {
         await res.arrayBuffer();
         state.saved.add(t.id);
       }
     } catch { /* 오프라인 등 */ }
-    onProgress?.(++done, TRACKS.length);
+    onProgress?.(++done, list.length);
     set({ saved: new Set(state.saved) });
   }
 }
@@ -154,8 +172,8 @@ function updateMediaSession(t: Track) {
   if (!navigator.mediaSession || typeof MediaMetadata === 'undefined') return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: t.title,
-    artist: `${t.composer} · ${t.performer}`,
-    album: '공부 플래너',
+    artist: `${ALBUMS[t.album].composer} · ${ALBUMS[t.album].performer}`,
+    album: ALBUMS[t.album].title,
     artwork: [{ src: new URL('icons/icon-512.png', document.baseURI).href, sizes: '512x512', type: 'image/png' }],
   });
 }
@@ -165,7 +183,7 @@ export function useMusic(): MusicState {
 }
 
 /** 재생 위치 (초) — 화면에서 진행 막대용 */
-export const position = () => ({ t: audio?.currentTime ?? 0, d: audio?.duration || trackOf(state.trackId).seconds });
+export const position = () => ({ t: audio?.currentTime ?? 0, d: audio?.duration || state.durations[state.trackId] || trackOf(state.trackId).seconds });
 export function seek(sec: number) {
   if (audio && audio.src) audio.currentTime = sec;
 }
