@@ -9,10 +9,13 @@ const TABS: { id: Section; label: string; color: string }[] = [
 
 /** 노트 오른쪽에 붙은 인덱스 탭 */
 export function IndexTabs({
-  active, onSelect, onSettings,
-}: { active: Section; onSelect: (s: Section) => void; onSettings: () => void }) {
+  active, onSelect, onSettings, onCover,
+}: { active: Section; onSelect: (s: Section) => void; onSettings: () => void; onCover: () => void }) {
   return (
     <nav className="index-tabs" aria-label="인덱스">
+      <button type="button" className="index-tab index-tab--cover" style={{ ['--tab-color' as string]: '#b8905f' }} onClick={onCover}>
+        <span>표지</span>
+      </button>
       {TABS.map((t) => (
         <button
           key={t.id}

@@ -4,7 +4,7 @@ import { undo, undoInfo } from '../data/ink';
 import { setPrefs, usePrefs } from '../data/prefs';
 
 /** 책상 위 펜 꽂이: 검정/파랑/빨강 펜, 지우개, 실행취소, 손가락 필기 */
-export function PenTools({ onToday, isToday }: { onToday: () => void; isToday: boolean }) {
+export function PenTools({ onToday, isToday, onDeco }: { onToday: () => void; isToday: boolean; onDeco: () => void }) {
   const prefs = usePrefs();
   const undoSize = useSyncExternalStore(undoInfo.subscribe, undoInfo.size);
   return (
@@ -40,6 +40,7 @@ export function PenTools({ onToday, isToday }: { onToday: () => void; isToday: b
       >
         {prefs.fingerInk ? '손가락 필기 켬' : '손가락 필기'}
       </button>
+      <button type="button" className="desk-btn desk-btn--small" onClick={onDeco}>꾸미기</button>
       <button type="button" className={`desk-btn desk-btn--small ${isToday ? 'is-dim' : ''}`} onClick={onToday}>오늘</button>
     </div>
   );

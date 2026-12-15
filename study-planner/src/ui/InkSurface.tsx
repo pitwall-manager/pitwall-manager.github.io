@@ -6,11 +6,12 @@ import { hitsStroke, type InkPoint } from '../core/ink';
 import type { InkStroke, Stroke } from '../data/db';
 import { addStroke, endEraseGesture, eraseStrokes } from '../data/ink';
 import { getPrefs } from '../data/prefs';
+import { getDecoUi } from '../data/deco';
 import { CONTENT_W } from './layout';
 
 const BASE_SIZE = 2.7;
 
-function pathFromStroke(s: InkStroke, last = true): string {
+export function pathFromStroke(s: InkStroke, last = true): string {
   const outline = getStroke(s.points, {
     size: s.size,
     thinning: s.pen ? 0.62 : 0.5,
@@ -106,7 +107,7 @@ export function InkSurface({
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (!interactive) return;
+    if (!interactive || getDecoUi().on) return;
     const prefs = getPrefs();
     const isPen = e.pointerType === 'pen';
     if (!isPen && !prefs.fingerInk) return;

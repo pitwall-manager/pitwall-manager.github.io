@@ -8,6 +8,9 @@ import { WeekPage } from './WeekPage';
 import { MonthPage, monthKey } from './MonthPage';
 import { Page } from './Page';
 import type { Side } from './FlipBook';
+import { DecoDrawer } from './DecoDrawer';
+import { Cover } from './Cover';
+import { decoStore, setDecoUi, useDecoUi } from '../data/deco';
 import { usePrefs } from '../data/prefs';
 import { requestPersistentStorage } from '../data/repo';
 import { FlipBook, type FlipBookHandle } from './FlipBook';
@@ -43,6 +46,8 @@ export function App() {
   const [sessionsDate, setSessionsDate] = useState<DateKey | null>(null);
   const [focus, setFocus] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [cover, setCover] = useState(false);
+  const deco = useDecoUi();
 
   // 가로로 넓은 화면(태블릿/PC)은 양면 펼침, 세로 폰은 한 장
   const spread = w >= 900 && w > h * 1.1;
@@ -60,11 +65,17 @@ export function App() {
   // 지금 섹션의 옆 페이지들 미리 읽기
   dayStore.usePrefetch(shown.section === 'day' ? Array.from({ length: 8 }, (_, i) => addDays(viewDate, i - 3)) : []);
   weekStore.usePrefetch(shown.section === 'week' ? [-7, 0, 7, 14].map((k) => addDays(viewDate, k)) : []);
+  const keyOf = (r: PageRef) => {
+    const d = dateOfRef(r);
+    return r.section === 'day' ? `day:${d}` : `${r.section}:${d}:${((r.index % 2) + 2) % 2}`;
+  };
+  decoStore.usePrefetch(Array.from({ length: 8 }, (_, i) => keyOf({ section: shown.section, index: shown.index + i - 3 })));
   monthStore.usePrefetch(shown.section === 'month' ? [-1, 0, 1].map((k) => monthKey(dateOfRef({ section: 'month', index: shown.index + k * 2 }))) : []);
 
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.paper = prefs.paper;
+    root.dataset.inner = prefs.inner;
     root.style.setProperty('--paper-texture', `url(${PAPERS[prefs.paper].texture})`);
     root.style.setProperty('--paper-color', PAPERS[prefs.paper].color);
     root.style.setProperty('--desk-texture', `url(${DESK_TEXTURE})`);
@@ -112,8 +123,9 @@ export function App() {
   const renderPage = useCallback((ref: PageRef, side: Side, interactive: boolean) => {
     const d = dateOfRef(ref);
     const half = (((ref.index % 2) + 2) % 2) as 0 | 1;
+    const key = ref.section === 'day' ? `day:${d}` : `${ref.section}:${d}:${half}`;
     return (
-      <Page side={side}>
+      <Page side={side} deco={key} interactive={interactive}>
         {ref.section === 'day' && <DailyPage date={d} interactive={interactive} onOpenDday={openDday} onOpenSessions={setSessionsDate} />}
         {ref.section === 'week' && <WeekPage start={d} half={half} interactive={interactive} onOpenDay={openDay} onToast={setToast} />}
         {ref.section === 'month' && <MonthPage first={d} half={half} interactive={interactive} onOpenDay={openDay} onAddEvent={openDday} />}
@@ -135,14 +147,21 @@ export function App() {
             onToast={setToast}
           />
           <div className="tabs-anchor" style={{ left: pagesW }}>
-            <IndexTabs active={shown.section} onSelect={onSection} onSettings={() => setSheet('settings')} />
+            <IndexTabs active={shown.section} onSelect={onSection} onSettings={() => setSheet('settings')} onCover={() => setCover(true)} />
           </div>
+          {cover && <Cover left={spread ? PAGE_W : 0} onClose={() => setCover(false)} />}
         </div>
       </div>
 
-      <PenTools onToday={() => book.current?.flipTo(refForDate('day', todayKey()))} isToday={isToday} />
-
-      <TimerBar onFocus={() => setFocus(true)} />
+      {deco.on && !cover ? (
+        <DecoDrawer fallbackPage={keyOf(shown)} />
+      ) : (
+        <>
+          <PenTools onToday={() => book.current?.flipTo(refForDate('day', todayKey()))} isToday={isToday}
+            onDeco={() => setDecoUi({ on: true, target: keyOf(shown), selected: null })} />
+          <TimerBar onFocus={() => setFocus(true)} />
+        </>
+      )}
 
       {toast && <div className="toast paper-card">{toast}</div>}
       {sheet === 'settings' && <SettingsSheet onClose={() => setSheet(null)} />}

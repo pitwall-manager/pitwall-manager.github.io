@@ -62,6 +62,22 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
+      <h3 className="sheet-h3">속지 · 손맛</h3>
+      <div className="paper-chips">
+        {([['plain', '무지'], ['lines', '줄'], ['grid', '모눈']] as const).map(([k, label]) => (
+          <button key={k} type="button" className={`paper-chip inner-chip inner-chip--${k} ${prefs.inner === k ? 'is-on' : ''}`}
+            style={{ backgroundImage: `url(${PAPERS[prefs.paper].texture})` }} onClick={() => setPrefs({ inner: k })}>{label}</button>
+        ))}
+      </div>
+      <div className="font-opts" style={{ marginTop: 8 }}>
+        <button type="button" className={`font-opt ${prefs.sound ? 'is-on' : ''}`} onClick={() => setPrefs({ sound: !prefs.sound })}>
+          <span>넘김 · 펜 소리</span><span className="print print-tiny">{prefs.sound ? '켬' : '끔'}</span>
+        </button>
+        <button type="button" className={`font-opt ${prefs.haptics ? 'is-on' : ''}`} onClick={() => setPrefs({ haptics: !prefs.haptics })}>
+          <span>진동</span><span className="print print-tiny">{prefs.haptics ? '켬 (지원 기기)' : '끔'}</span>
+        </button>
+      </div>
+
       <h3 className="sheet-h3">과목과 형광펜</h3>
       <ul className="subject-list">
         {subjects.map((s) => (

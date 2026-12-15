@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { mulberry32, hash32 } from '../core/jitter';
+import { playScratch, vibrate } from './feel';
 
 /** 인쇄된 네모 + 손으로 그은 체크 (그려지는 애니메이션) */
 export function CheckBox({ checked, onToggle, seedKey, moved }: { checked: boolean; onToggle: () => void; seedKey: string; moved?: boolean }) {
@@ -20,6 +21,10 @@ export function CheckBox({ checked, onToggle, seedKey, moved }: { checked: boole
       aria-label="완료"
       onClick={() => {
         animate.current = true;
+        if (!checked) {
+          playScratch();
+          vibrate(12);
+        }
         onToggle();
       }}
     >

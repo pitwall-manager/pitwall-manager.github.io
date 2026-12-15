@@ -2,6 +2,7 @@ import { memo, useCallback, useImperativeHandle, useRef, useState, type Ref } fr
 import { SECTION_ORDER, type PageRef } from '../core/periods';
 import { clampCorner, easeInOut, easeOut, foldGeometry, polygonCss, type Pt } from '../core/flip';
 import { getPrefs, setPrefs } from '../data/prefs';
+import { playFlip, vibrate } from './feel';
 import { PAGE_H, PAGE_W } from './layout';
 
 const W = PAGE_W;
@@ -191,6 +192,7 @@ export function FlipBook({ anchor, onAnchor, spread, scale, renderPage, onToast,
   const startOf = (f: Flip): Pt => (f.kind === 'reverse' ? { x: -W, y: f.cy } : { x: W, y: f.cy });
 
   const runSimple = async (dir: 1 | -1, target: PageRef) => {
+    playFlip(true);
     onAnchor(target);
     setSimpleAnim(dir === 1 ? 'next' : 'prev');
     await new Promise((r) => setTimeout(r, 260));
@@ -203,6 +205,7 @@ export function FlipBook({ anchor, onAnchor, spread, scale, renderPage, onToast,
     if (simple()) return runSimple(dir, target);
     let f = makeFlip(dir, H, from, target);
     setFlip(f);
+    playFlip(ms < 300);
     f = await animate(f, endOf(f), ms, H * 0.16);
     onAnchor(f.target);
     setFlip(null);
@@ -310,6 +313,10 @@ export function FlipBook({ anchor, onAnchor, spread, scale, renderPage, onToast,
       : f.P.x < threshold || vLocal < -0.5;
     const to = commit ? endOf(f) : startOf(f);
     const remain = Math.abs(to.x - f.P.x) / (2 * W);
+    if (commit) {
+      playFlip();
+      vibrate(8);
+    }
     f = await animate(f, to, Math.max(160, 520 * remain));
     if (commit) onAnchor(f.target);
     setFlip(null);

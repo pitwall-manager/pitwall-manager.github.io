@@ -109,6 +109,7 @@ export const db = new Dexie('study-planner') as Dexie & {
   reviews: EntityTable<Review, 'id'>;
   decorations: EntityTable<Decoration, 'id'>;
   days: EntityTable<DayPage, 'date'>;
+  assets: EntityTable<Asset, 'id'>;
 };
 
 db.version(1).stores({
@@ -122,6 +123,11 @@ db.version(1).stores({
   decorations: 'id, page',
   days: 'date',
 });
+
+// v2: 내 스티커(PNG) 보관함
+db.version(2).stores({ assets: 'id, createdAt' });
+
+export interface Asset { id: string; kind: 'sticker'; src: string; createdAt: number }
 
 db.on('populate', (tx) => {
   const defaults: [string, HighlighterColor][] = [

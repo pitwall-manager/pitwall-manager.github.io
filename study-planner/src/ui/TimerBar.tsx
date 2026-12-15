@@ -9,6 +9,7 @@ import { pauseTimer, resumeTimer, startTimer, stopTimer, useActiveSession } from
 import { HandText } from './HandText';
 import { HighlightSwatch } from './Highlight';
 import { useNow } from './useNow';
+import { playCap, vibrate } from './feel';
 
 /** 책상 위에 놓인 타이머 카드: 과목 선택 → 시작 → 일시정지/재개 → 종료 */
 export function TimerBar({ onFocus }: { onFocus: () => void }) {
@@ -18,6 +19,13 @@ export function TimerBar({ onFocus }: { onFocus: () => void }) {
   const allSubjects = useLiveQuery(() => db.subjects.toArray(), []) ?? [];
   const now = useNow(active ? 1000 : 60_000);
   const [picking, setPicking] = useState(false);
+  const [cap, setCap] = useState(0);
+  const start = (id: string) => {
+    setCap(Date.now());
+    playCap();
+    vibrate(20);
+    startTimer(id);
+  };
 
   const selected = subjects.find((s) => s.id === prefs.lastSubjectId) ?? subjects[0];
   const activeSubject = active ? allSubjects.find((s) => s.id === active.subjectId) : undefined;
@@ -47,13 +55,20 @@ export function TimerBar({ onFocus }: { onFocus: () => void }) {
           </>
         )}
         {!active && <span className="timer-caret">▾</span>}
+        {cap > 0 && shown && (
+          // 형광펜 뚜껑 여는 모션
+          <svg key={cap} className="cap-pop" viewBox="0 0 90 30" width="90" height="30" aria-hidden>
+            <g className="cap-body"><rect x="4" y="9" width="52" height="13" rx="3" fill={HIGHLIGHTERS[shown.color].ink} stroke="#2a2622" strokeWidth="1.2" /><path d="M56 11 L66 13 L66 18 L56 20 Z" fill="#2a2622" /></g>
+            <g className="cap-cap"><rect x="54" y="7" width="26" height="17" rx="3" fill={HIGHLIGHTERS[shown.color].ink} stroke="#2a2622" strokeWidth="1.2" /><rect x="58" y="5" width="16" height="3" rx="1.5" fill="#2a2622" /></g>
+          </svg>
+        )}
       </button>
 
       <div className="timer-clock" aria-live="off">{clock}</div>
 
       <div className="timer-actions">
         {!active && (
-          <button type="button" className="timer-btn timer-btn--start" disabled={!selected} onClick={() => selected && startTimer(selected.id)}>
+          <button type="button" className="timer-btn timer-btn--start" disabled={!selected} onClick={() => selected && start(selected.id)}>
             시작
           </button>
         )}

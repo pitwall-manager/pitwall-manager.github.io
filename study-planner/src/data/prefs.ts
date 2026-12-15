@@ -12,10 +12,17 @@ export interface Prefs {
   fingerInk: boolean;
   /** 페이지 넘김: auto(기기 성능 보고 결정) / simple */
   flip: 'auto' | 'simple';
+  sound: boolean;
+  haptics: boolean;
+  /** 속지 무늬 */
+  inner: 'plain' | 'grid' | 'lines';
+  coverColor: string;
+  coverTitle: string;
+  lastBackupAt?: number;
 }
 
 const KEY = 'planner.prefs';
-const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum', penInk: 'black', tool: 'pen', fingerInk: false, flip: 'auto' };
+const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum', penInk: 'black', tool: 'pen', fingerInk: false, flip: 'auto', sound: true, haptics: true, inner: 'plain', coverColor: 'kraft', coverTitle: '' };
 
 let current: Prefs = (() => {
   try {
