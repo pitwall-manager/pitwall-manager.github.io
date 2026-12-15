@@ -54,3 +54,9 @@ sw-template.js ← 오프라인 서비스 워커 (빌드 때 파일 목록이 �
 - 같은 키로 서명해야 새 APK가 기존 앱 위에 덮어 설치돼요. 저장소 Settings → Secrets and variables → Actions 에 아래 4개를 넣어 두세요.
   - `ANDROID_KEYSTORE_BASE64` (keystore 파일을 base64로), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
   - 없으면 빌드마다 임시 키로 서명돼서, 새 APK를 깔려면 기존 앱을 지워야 해요 (지우기 전에 백업!).
+
+## 공부 음악
+- 타이머 카드의 ♪ 버튼. 바흐 골드베르크 변주곡·평균율 전주곡 (연주 Kimiko Ishizaka, **CC0** 녹음, 출처 Wikimedia Commons).
+- 작곡뿐 아니라 녹음 자체가 저작권이 없는 것만 넣었어요. 목록은 `src/assets/music.ts`.
+- 한 곡(전주곡 1번)은 앱에 들어 있고, 나머지는 처음 들을 때 Commons에서 받아 저장 → 그다음부터 오프라인 재생.
+- '타이머랑 같이 재생'을 켜면 타이머 시작/재개 때 재생, 일시정지/종료 때 멈춰요.

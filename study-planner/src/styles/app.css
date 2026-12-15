@@ -911,3 +911,29 @@ rect.s-heat.is-link { cursor: pointer; }
 .pen-tools { align-items: center; }
 .pen-tools.is-ink { align-items: flex-end; }
 .pen-tools.is-ink .desk-btn--small { align-self: center; }
+
+/* ───────── 공부 음악 ───────── */
+.music-now { padding: 4px 0 10px; border-bottom: 0.8px solid var(--ink-soft); }
+.music-title { display: flex; flex-direction: column; gap: 2px; }
+.music-title-name { font-size: calc(var(--hand-size) * 1.15); }
+.music-seek { width: 100%; margin: 10px 0 0; accent-color: #c9a227; }
+.music-times { display: flex; justify-content: space-between; }
+.music-ctrl { display: flex; justify-content: center; gap: 14px; margin: 4px 0 8px; }
+.music-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--ink-mid); background: none; cursor: pointer; font-size: 14px; color: var(--print); display: inline-flex; align-items: center; justify-content: center; }
+.music-btn--main { width: 52px; height: 52px; background: #2f2a25; color: #fbf6ea; border: 0; font-size: 16px; }
+.music-vol { display: flex; align-items: center; gap: 10px; }
+.music-vol input { flex: 1; accent-color: #c9a227; }
+.music-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.music-row { width: 100%; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; min-height: 44px; border: 0; border-bottom: 0.6px solid var(--ink-soft); background: none; text-align: left; cursor: pointer; padding: 4px 0; color: inherit; }
+.music-row-text { position: relative; display: flex; flex-direction: column; }
+.music-hl { position: absolute; left: -4px; top: 5px; opacity: 0.8; }
+.music-row-title { position: relative; font-size: calc(var(--hand-size) * 0.95); line-height: 1.2; }
+.music-row .print-tiny { position: relative; }
+.music-dur { white-space: nowrap; }
+.music-toggle { position: relative; }
+.music-toggle.is-playing { color: #b5322a; border-color: #b5322a; }
+.music-toggle.is-playing::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #b5322a; animation: music-dot 1.4s ease-in-out infinite; }
+@keyframes music-dot { 50% { opacity: 0.25; } }
+.focus-music { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 4px; }
+.focus-music .music-btn { width: 34px; height: 34px; font-size: 12px; }
+.focus-music-title { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

@@ -4,6 +4,7 @@ const PRECACHE = __PRECACHE__;
 const FONTS = __FONTS__;
 const SHELL = 'shell-' + VERSION;
 const RUNTIME = 'runtime-v1'; // 폰트 조각 등: 버전이 바뀌어도 유지
+const MUSIC = 'music-v1';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -12,7 +13,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== RUNTIME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== RUNTIME && k !== MUSIC).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -21,6 +22,16 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // 공부 음악 (Wikimedia Commons): 한 번 받은 곡은 저장해 두고 오프라인에서도 재생
+  if (url.hostname === 'upload.wikimedia.org' && !req.headers.has('range')) {
+    e.respondWith(
+      caches.open(MUSIC).then((c) => c.match(req.url).then((hit) => hit || fetch(req.url, { mode: 'cors' }).then((res) => {
+        if (res.ok && res.status === 200) c.put(req.url, res.clone());
+        return res;
+      }))),
+    );
+    return;
+  }
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
     // 페이지: 네트워크 우선, 오프라인이면 저장된 셸

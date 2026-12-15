@@ -15,7 +15,7 @@ function serviceWorker(): Plugin {
         readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [relative('public', join(dir, f))]));
       const files = [...new Set(['./', 'index.html', ...walk('public'), ...Object.keys(bundle)])]
         .map((f) => f.split('\\').join('/'))
-        .filter((f) => !/\.(woff2?|map)$/.test(f));
+        .filter((f) => !/\.(woff2?|map)$/.test(f) && !f.startsWith('music/')); // 음악은 들을 때 저장
       const version = createHash('sha1').update(files.join('|')).digest('hex').slice(0, 10);
       const src = readFileSync('sw-template.js', 'utf8')
         .replace('__VERSION__', version)

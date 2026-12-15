@@ -10,9 +10,11 @@ import { HandText } from './HandText';
 import { HighlightSwatch } from './Highlight';
 import { useNow } from './useNow';
 import { playCap, vibrate } from './feel';
+import { useMusic } from '../data/music';
 
 /** 책상 위에 놓인 타이머 카드: 과목 선택 → 시작 → 일시정지/재개 → 종료 */
-export function TimerBar({ onFocus }: { onFocus: () => void }) {
+export function TimerBar({ onFocus, onMusic }: { onFocus: () => void; onMusic: () => void }) {
+  const music = useMusic();
   const active = useActiveSession();
   const prefs = usePrefs();
   const subjects = useLiveQuery(() => db.subjects.orderBy('order').filter((s) => !s.archived).toArray(), []) ?? [];
@@ -75,6 +77,9 @@ export function TimerBar({ onFocus }: { onFocus: () => void }) {
         {active && !paused && <button type="button" className="timer-btn" onClick={() => pauseTimer(active.id)}>일시정지</button>}
         {active && paused && <button type="button" className="timer-btn timer-btn--start" onClick={() => resumeTimer(active.id)}>재개</button>}
         {active && <button type="button" className="timer-btn timer-btn--stop" onClick={() => stopTimer(active.id)}>종료</button>}
+        <button type="button" className={`timer-btn timer-btn--icon music-toggle ${music.playing ? 'is-playing' : ''}`} onClick={onMusic} aria-label="공부 음악" title="공부 음악">
+          <svg viewBox="0 0 20 20" width="18" height="18"><path d="M7 15.5V4.5l9-2v11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><circle cx="5" cy="15.5" r="2.2" fill="currentColor" /><circle cx="14" cy="13.5" r="2.2" fill="currentColor" /></svg>
+        </button>
         <button type="button" className="timer-btn timer-btn--icon" onClick={onFocus} aria-label="집중 모드" title="집중 모드">
           <svg viewBox="0 0 20 20" width="18" height="18"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         </button>

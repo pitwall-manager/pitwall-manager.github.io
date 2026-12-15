@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { TRACKS } from '../assets/music';
+import { next, toggle, useMusic } from '../data/music';
 import { useEffect } from 'react';
 import { HIGHLIGHTERS } from '../assets/registry';
 import { hash32 } from '../core/jitter';
@@ -97,6 +99,7 @@ export function FocusTimer({ onClose }: { onClose: () => void }) {
 
         <div className={`focus-clock ${paused ? 'is-paused' : ''}`}>{formatClock(ms)}</div>
 
+        <FocusMusic />
         <div className="focus-actions">
           {!active && subject && <button type="button" className="timer-btn timer-btn--start" onClick={() => startTimer(subject.id)}>시작</button>}
           {active && !paused && <button type="button" className="timer-btn" onClick={() => pauseTimer(active.id)}>일시정지</button>}
@@ -104,6 +107,20 @@ export function FocusTimer({ onClose }: { onClose: () => void }) {
           {active && <button type="button" className="timer-btn timer-btn--stop" onClick={() => stopTimer(active.id)}>종료</button>}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** 집중 모드 아래쪽의 작은 음악 조작 */
+function FocusMusic() {
+  const m = useMusic();
+  const t = TRACKS.find((x) => x.id === m.trackId) ?? TRACKS[0];
+  return (
+    <div className="focus-music">
+      <button type="button" className="music-btn" onClick={() => next(-1)} aria-label="이전 곡">⏮</button>
+      <button type="button" className="music-btn" onClick={toggle} aria-label={m.playing ? '음악 일시정지' : '음악 재생'}>{m.loading ? '…' : m.playing ? '❚❚' : '▶'}</button>
+      <button type="button" className="music-btn" onClick={() => next(1)} aria-label="다음 곡">⏭</button>
+      <span className="print print-tiny focus-music-title">♪ {t.title}</span>
     </div>
   );
 }

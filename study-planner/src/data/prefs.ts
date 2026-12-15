@@ -17,6 +17,10 @@ export interface Prefs {
   coverColor: string;
   coverTitle: string;
   lastBackupAt?: number;
+  /** 음악: 마지막 곡, 볼륨(0~1), 타이머와 같이 재생 */
+  musicTrack?: string;
+  musicVolume: number;
+  musicWithTimer: boolean;
   /** 백업 알림 '나중에' 를 누른 시각 */
   backupSnoozedAt?: number;
   iosHintDismissed?: boolean;
@@ -24,7 +28,7 @@ export interface Prefs {
 }
 
 const KEY = 'planner.prefs';
-const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum', penInk: 'black', tool: 'pen', ink: false, sound: true, haptics: true, inner: 'plain', coverColor: 'kraft', coverTitle: '' };
+const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum', penInk: 'black', tool: 'pen', ink: false, sound: true, haptics: true, inner: 'plain', coverColor: 'kraft', coverTitle: '', musicVolume: 0.7, musicWithTimer: false };
 
 let current: Prefs = (() => {
   try {

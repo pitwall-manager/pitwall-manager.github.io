@@ -23,6 +23,7 @@ import { IndexTabs } from './IndexTabs';
 import { PAGE_H, PAGE_W } from './layout';
 import { SettingsSheet } from './SettingsSheet';
 import { SessionSheet } from './SessionSheet';
+import { MusicSheet } from './MusicSheet';
 import { TimerBar } from './TimerBar';
 import { FocusTimer } from './FocusTimer';
 
@@ -62,7 +63,7 @@ export function App() {
   const prefs = usePrefs();
   const { w, h } = useViewport();
   const [view, setViewRaw] = useState<PageRef>(() => refForDate('day', todayKey()));
-  const [sheet, setSheet] = useState<'settings' | 'dday' | null>(null);
+  const [sheet, setSheet] = useState<'settings' | 'dday' | 'music' | null>(null);
   const [sessionsDate, setSessionsDate] = useState<DateKey | null>(null);
   const [focus, setFocus] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -187,7 +188,7 @@ export function App() {
             <button type="button" className={`desk-btn desk-btn--small page-nav-today ${isToday ? 'is-dim' : ''}`} onClick={() => book.current?.goTo(refForDate('day', todayKey()))}>오늘</button>
           </nav>
           <PenTools onDeco={() => setDecoUi({ on: true, target: keyOf(shown), selected: null })} />
-          <TimerBar onFocus={() => setFocus(true)} />
+          <TimerBar onFocus={() => setFocus(true)} onMusic={() => setSheet('music')} />
         </>
       )}
 
@@ -210,6 +211,7 @@ export function App() {
       )}
       {sheet === 'settings' && <SettingsSheet onClose={() => setSheet(null)} />}
       {sheet === 'dday' && <DdaySheet onClose={() => setSheet(null)} />}
+      {sheet === 'music' && <MusicSheet onClose={() => setSheet(null)} />}
       {sessionsDate && <SessionSheet date={sessionsDate} onClose={() => setSessionsDate(null)} />}
       {focus && <FocusTimer onClose={() => setFocus(false)} />}
     </div>
