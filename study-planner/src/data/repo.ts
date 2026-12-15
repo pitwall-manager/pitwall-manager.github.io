@@ -66,9 +66,9 @@ export async function requestPersistentStorage(): Promise<boolean | null> {
 // ── 주간 / 월간 ──
 import type { Goal, Review, WeekTodo } from './db';
 
-const gid = (period: 'week' | 'month', start: DateKey) => `${period}:${start}`;
+const gid = (period: 'week' | 'month' | 'year', start: DateKey) => `${period}:${start}`;
 
-export async function updateGoal(period: 'week' | 'month', start: DateKey, patch: Partial<Goal>) {
+export async function updateGoal(period: 'week' | 'month' | 'year', start: DateKey, patch: Partial<Goal>) {
   await db.transaction('rw', db.goals, async () => {
     const id = gid(period, start);
     const prev = await db.goals.get(id);
@@ -76,7 +76,7 @@ export async function updateGoal(period: 'week' | 'month', start: DateKey, patch
   });
 }
 
-export async function updateReview(period: 'week' | 'month', start: DateKey, patch: Partial<Review>) {
+export async function updateReview(period: 'week' | 'month' | 'year', start: DateKey, patch: Partial<Review>) {
   await db.transaction('rw', db.reviews, async () => {
     const id = gid(period, start);
     const prev = await db.reviews.get(id);

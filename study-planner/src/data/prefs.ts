@@ -19,6 +19,10 @@ export interface Prefs {
   coverColor: string;
   coverTitle: string;
   lastBackupAt?: number;
+  /** 백업 알림 '나중에' 를 누른 시각 */
+  backupSnoozedAt?: number;
+  iosHintDismissed?: boolean;
+  firstUseAt?: number;
 }
 
 const KEY = 'planner.prefs';
@@ -41,6 +45,11 @@ export function setPrefs(patch: Partial<Prefs>) {
 }
 
 export const getPrefs = () => current;
+
+export function subscribePrefs(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
 
 export function usePrefs(): Prefs {
   return useSyncExternalStore(

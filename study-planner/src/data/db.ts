@@ -47,7 +47,7 @@ export interface Stroke {
 
 export interface Goal {
   id: string;
-  period: 'week' | 'month';
+  period: 'week' | 'month' | 'year';
   start: DateKey;
   text: string;
   subjectTargets: Record<string, number>; // subjectId → 목표 분
@@ -72,7 +72,7 @@ export interface PlanEvent {
 
 export interface Review {
   id: string;
-  period: 'week' | 'month';
+  period: 'week' | 'month' | 'year';
   start: DateKey;
   good: string;
   bad: string;

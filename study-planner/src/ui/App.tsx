@@ -2,9 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DESK_TEXTURE, HAND_FONTS, PAPERS } from '../assets/registry';
 import { type DateKey, addDays, diffDays, todayKey } from '../core/day';
 import { dateOfRef, refForDate, type PageRef, type Section } from '../core/periods';
-import { dayStore, weekStore, monthStore } from '../data/stores';
+import { dayStore, weekStore, monthStore, yearStore } from '../data/stores';
 import { DailyPage } from './DailyPage';
 import { WeekPage } from './WeekPage';
+import { StatsPage } from './StatsPage';
+import { backupDue, downloadBackup } from '../data/backup';
+import { isIOS, isStandalone } from './install';
+import { getPrefs, setPrefs as savePrefs } from '../data/prefs';
 import { MonthPage, monthKey } from './MonthPage';
 import { Page } from './Page';
 import type { Side } from './FlipBook';
@@ -46,6 +50,7 @@ export function App() {
   const [sessionsDate, setSessionsDate] = useState<DateKey | null>(null);
   const [focus, setFocus] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: 'backup'; days: number } | { kind: 'ios' } | null>(null);
   const [cover, setCover] = useState(false);
   const deco = useDecoUi();
 
@@ -70,6 +75,7 @@ export function App() {
     return r.section === 'day' ? `day:${d}` : `${r.section}:${d}:${((r.index % 2) + 2) % 2}`;
   };
   decoStore.usePrefetch(Array.from({ length: 8 }, (_, i) => keyOf({ section: shown.section, index: shown.index + i - 3 })));
+  yearStore.usePrefetch(shown.section === 'stats' ? [-1, 0, 1].map((k) => dateOfRef({ section: 'stats', index: shown.index + k * 2 })) : []);
   monthStore.usePrefetch(shown.section === 'month' ? [-1, 0, 1].map((k) => monthKey(dateOfRef({ section: 'month', index: shown.index + k * 2 }))) : []);
 
   useEffect(() => {
@@ -85,6 +91,13 @@ export function App() {
 
   useEffect(() => {
     requestPersistentStorage();
+    // 첫 화면이 자리 잡은 뒤에 알림 확인
+    const id = setTimeout(async () => {
+      const days = await backupDue();
+      if (days !== null) setNotice({ kind: 'backup', days });
+      else if (isIOS() && !isStandalone() && !getPrefs().iosHintDismissed) setNotice({ kind: 'ios' });
+    }, 2500);
+    return () => clearTimeout(id);
   }, []);
 
   const book = useRef<FlipBookHandle>(null);
@@ -108,10 +121,10 @@ export function App() {
 
   /** 인덱스 탭: 지금 보던 날짜 근처로 */
   const onSection = (sec: Section) => {
-    if (sec === 'stats') return setToast('통계는 6단계에서 열려요');
+    if (sec === 'stats') return book.current?.flipTo(norm(refForDate('stats', shown.section === 'stats' ? todayKey() : viewDate)));
     const today = todayKey();
     const span = shown.section === 'day' ? (spread ? 2 : 1) : shown.section === 'week' ? 7 : 31;
-    const inView = diffDays(viewDate, today) >= 0 && diffDays(viewDate, today) < span;
+    const inView = shown.section === 'stats' || diffDays(viewDate, today) >= 0 && diffDays(viewDate, today) < span;
     const focusDate = sec === 'day' && shown.section === 'day' ? today : inView ? today : viewDate;
     book.current?.flipTo(norm(refForDate(sec, focusDate)));
   };
@@ -128,6 +141,7 @@ export function App() {
       <Page side={side} deco={key} interactive={interactive}>
         {ref.section === 'day' && <DailyPage date={d} interactive={interactive} onOpenDday={openDday} onOpenSessions={setSessionsDate} />}
         {ref.section === 'week' && <WeekPage start={d} half={half} interactive={interactive} onOpenDay={openDay} onToast={setToast} />}
+        {ref.section === 'stats' && <StatsPage first={d} half={half} interactive={interactive} onOpenDay={openDay} />}
         {ref.section === 'month' && <MonthPage first={d} half={half} interactive={interactive} onOpenDay={openDay} onAddEvent={openDday} />}
       </Page>
     );
@@ -164,6 +178,22 @@ export function App() {
       )}
 
       {toast && <div className="toast paper-card">{toast}</div>}
+      {notice && (
+        <div className="notice paper-card" role="status">
+          {notice.kind === 'backup' ? (
+            <>
+              <span>마지막 백업 후 {notice.days}일이 지났어요. 기록을 파일로 저장해 둘까요?</span>
+              <button type="button" className="timer-btn timer-btn--start" onClick={() => { downloadBackup(); setNotice(null); setToast('백업 파일을 저장했어요'); }}>지금 백업</button>
+              <button type="button" className="desk-btn desk-btn--small" onClick={() => { savePrefs({ backupSnoozedAt: Date.now() }); setNotice(null); }}>나중에</button>
+            </>
+          ) : (
+            <>
+              <span>아이폰에서는 <b>공유(□↑) → 홈 화면에 추가</b>를 하면 앱처럼 열리고 기록도 더 안전하게 보관돼요.</span>
+              <button type="button" className="desk-btn desk-btn--small" onClick={() => { savePrefs({ iosHintDismissed: true }); setNotice(null); }}>알겠어요</button>
+            </>
+          )}
+        </div>
+      )}
       {sheet === 'settings' && <SettingsSheet onClose={() => setSheet(null)} />}
       {sheet === 'dday' && <DdaySheet onClose={() => setSheet(null)} />}
       {sessionsDate && <SessionSheet date={sessionsDate} onClose={() => setSessionsDate(null)} />}

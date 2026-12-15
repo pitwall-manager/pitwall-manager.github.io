@@ -32,7 +32,7 @@ export function refForDate(section: Section, d: DateKey): PageRef {
   if (section === 'day') return { section, index: dayIndex(d) };
   if (section === 'week') return { section, index: weekNo(d) * 2 };
   if (section === 'month') return { section, index: monthNo(d) * 2 };
-  return { section, index: 0 };
+  return { section, index: (parseKey(d).y - 2020) * 2 }; // 통계: 1년 = 양면
 }
 
 /** 페이지가 대표하는 날짜 (일간: 그날, 주간: 월요일, 월간: 1일) */
@@ -40,7 +40,7 @@ export function dateOfRef(r: PageRef): DateKey {
   if (r.section === 'day') return dayOfIndex(r.index);
   if (r.section === 'week') return weekStartOfNo(Math.floor(r.index / 2));
   if (r.section === 'month') return monthFirstOfNo(Math.floor(r.index / 2));
-  return dayOfIndex(0);
+  return toKey(2020 + Math.floor(r.index / 2), 1, 1);
 }
 
 export function daysInMonth(first: DateKey): number {

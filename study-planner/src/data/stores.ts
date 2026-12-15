@@ -37,7 +37,7 @@ export interface PeriodData {
   events: PlanEvent[];
 }
 
-export const goalId = (period: 'week' | 'month', start: DateKey) => `${period}:${start}`;
+export const goalId = (period: 'week' | 'month' | 'year', start: DateKey) => `${period}:${start}`;
 
 async function loadPeriod(period: 'week' | 'month', start: DateKey, end: DateKey): Promise<PeriodData> {
   const from = dayStart(start);
@@ -72,4 +72,21 @@ export const monthStore = createLiveStore<PeriodData>((key) => {
     }
     return p;
   });
+});
+
+export interface YearData {
+  sessions: Session[];
+  goal: import('./db').Goal | undefined;
+}
+
+/** key = 'YYYY-01-01'. 최근 12주 그래프를 위해 앞 해 마지막 12주도 함께 */
+export const yearStore = createLiveStore<YearData>(async (first) => {
+  const y = Number(first.slice(0, 4));
+  const from = dayStart(first) - 84 * 86_400_000;
+  const to = dayStart(`${y + 1}-01-01`);
+  const [sessions, goal] = await Promise.all([
+    db.sessions.where('start').below(to).filter((s) => s.end === null || s.end > from).toArray(),
+    db.goals.get(goalId('year', first)),
+  ]);
+  return { sessions, goal };
 });
