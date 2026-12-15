@@ -7,7 +7,7 @@ import { setPrefs, usePrefs } from '../data/prefs';
 import { HandInput } from './HandInput';
 import { HighlightSwatch } from './Highlight';
 import { Sheet } from './Sheet';
-import { downloadBackup, parseBackup, restoreBackup } from '../data/backup';
+import { downloadBackup, isNativeApp, parseBackup, restoreBackup } from '../data/backup';
 import { isIOS, isStandalone, useInstallPrompt } from './install';
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -116,7 +116,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
       <h3 className="sheet-h3">백업</h3>
       <div className="backup-row">
-        <button type="button" className="font-opt is-on" onClick={() => downloadBackup().then(() => setMsg('백업 파일을 저장했어요'))}>
+        <button type="button" className="font-opt is-on" onClick={() => downloadBackup().then(() => setMsg('백업 파일을 저장했어요')).catch(() => setMsg('저장을 취소했어요'))}>
           <span>백업 파일 저장</span><span className="print print-tiny">JSON · 모든 기록과 설정</span>
         </button>
         <label className="font-opt">
@@ -130,7 +130,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       </p>
 
       <h3 className="sheet-h3">앱으로 설치</h3>
-      {isStandalone() ? (
+      {isStandalone() || isNativeApp() ? (
         <p className="sheet-note">홈 화면 앱으로 쓰고 있어요 ✓ 인터넷이 없어도 열려요.</p>
       ) : install ? (
         <button type="button" className="font-opt is-on" onClick={install}><span>홈 화면에 설치</span><span className="print print-tiny">오프라인에서도 열려요</span></button>

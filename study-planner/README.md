@@ -47,3 +47,10 @@ sw-template.js ← 오프라인 서비스 워커 (빌드 때 파일 목록이 �
 - 설정 → 백업 → **백업 파일 저장**으로 JSON 파일을 받아 두세요. 일주일이 지나면 앱이 먼저 알려 줍니다.
 - 다른 기기로 옮길 때는 그 기기에서 **백업 불러오기** (현재 기록을 덮어씀).
 - 아이폰/아이패드: Safari 공유 버튼 → 홈 화면에 추가. 홈 화면 앱이어야 저장 공간이 오래 유지됩니다.
+
+## 안드로이드 앱 (APK)
+- `android/` 는 Capacitor 프로젝트예요. 앱은 배포된 웹 플래너를 열어 보여주므로, 웹을 고치면 앱은 다시 설치할 필요가 없어요.
+- `study-planner/android/` 나 `capacitor.config.ts` 를 바꿔 push 하면 GitHub Actions(`.github/workflows/planner-android.yml`)가 APK를 만들어 **Releases**에 올려요. Actions 탭에서 수동 실행도 돼요.
+- 같은 키로 서명해야 새 APK가 기존 앱 위에 덮어 설치돼요. 저장소 Settings → Secrets and variables → Actions 에 아래 4개를 넣어 두세요.
+  - `ANDROID_KEYSTORE_BASE64` (keystore 파일을 base64로), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+  - 없으면 빌드마다 임시 키로 서명돼서, 새 APK를 깔려면 기존 앱을 지워야 해요 (지우기 전에 백업!).

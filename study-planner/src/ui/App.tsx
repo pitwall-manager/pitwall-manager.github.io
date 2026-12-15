@@ -197,7 +197,7 @@ export function App() {
           {notice.kind === 'backup' ? (
             <>
               <span>마지막 백업 후 {notice.days}일이 지났어요. 기록을 파일로 저장해 둘까요?</span>
-              <button type="button" className="timer-btn timer-btn--start" onClick={() => { downloadBackup(); setNotice(null); setToast('백업 파일을 저장했어요'); }}>지금 백업</button>
+              <button type="button" className="timer-btn timer-btn--start" onClick={() => { setNotice(null); downloadBackup().then(() => setToast('백업 파일을 저장했어요')).catch(() => {}); }}>지금 백업</button>
               <button type="button" className="desk-btn desk-btn--small" onClick={() => { savePrefs({ backupSnoozedAt: Date.now() }); setNotice(null); }}>나중에</button>
             </>
           ) : (

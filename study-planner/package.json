@@ -10,6 +10,10 @@
     "test": "TZ=Asia/Seoul vitest run"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
     "@fontsource/gaegu": "^5.3.1",
     "@fontsource/gamja-flower": "^5.3.1",
     "@fontsource/nanum-pen-script": "^5.3.1",
@@ -21,6 +25,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
