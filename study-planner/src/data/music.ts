@@ -1,6 +1,53 @@
 import { useSyncExternalStore } from 'react';
-import { ALBUMS, TRACKS, trackUrl, type Track } from '../assets/music';
+import { ALBUMS, TRACKS, performerOf, trackUrl, type Track } from '../assets/music';
 import { getPrefs, setPrefs } from './prefs';
+import { toCatalog, type CommonsPage } from '../core/catalog';
+
+/* ───── 쇼팽 · 드뷔시: 사용자의 기기에서 Commons 를 검색해 PD/CC0 녹음만 가져온다 ───── */
+type FoundAlbum = 'chopin' | 'debussy';
+const FIND: Record<FoundAlbum, { queries: string[]; re: RegExp }> = {
+  chopin: { queries: ['Chopin filetype:audio', 'Chopin nocturne OR prelude OR waltz filetype:audio'], re: /(fr[ée]d[ée]ric\s+(fran[çc]ois\s+)?)?chopin('s)?/gi },
+  debussy: { queries: ['Debussy filetype:audio', 'Debussy piano filetype:audio'], re: /(claude\s+)?debussy('s)?/gi },
+};
+const CAT_KEY = 'planner.music.catalog';
+const CAT_TTL = 7 * 86_400_000;
+const loadCat = (): { at: number; tracks: Track[] } => {
+  try { return JSON.parse(localStorage.getItem(CAT_KEY) ?? '') ?? { at: 0, tracks: [] }; } catch { return { at: 0, tracks: [] }; }
+};
+
+async function searchCommons(query: string): Promise<CommonsPage[]> {
+  const url = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({
+    origin: '*', action: 'query', format: 'json', generator: 'search', gsrsearch: query, gsrnamespace: '6', gsrlimit: '50',
+    prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiextmetadatafilter: 'LicenseShortName|Artist',
+  });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(String(res.status));
+  const j = await res.json();
+  return Object.values(j?.query?.pages ?? {}) as CommonsPage[];
+}
+
+/** 쇼팽·드뷔시 목록 불러오기 (일주일에 한 번, 실패하면 저장된 목록 유지) */
+export async function loadCatalog(force = false): Promise<void> {
+  const cached = loadCat();
+  if (!force && cached.tracks.length && Date.now() - cached.at < CAT_TTL) return;
+  if (!navigator.onLine || state.catalog === 'loading') return;
+  set({ catalog: 'loading' });
+  try {
+    const tracks: Track[] = [];
+    for (const album of Object.keys(FIND) as FoundAlbum[]) {
+      const pages: CommonsPage[] = [];
+      for (const q of FIND[album].queries) pages.push(...(await searchCommons(q)));
+      for (const c of toCatalog(pages, FIND[album].re, album)) {
+        if (tracks.some((t) => t.id === c.id)) continue;
+        tracks.push({ id: c.id, album, title: c.title, commons: c.commons, dir: '', seconds: c.seconds, url: c.url, performer: c.performer, license: c.license });
+      }
+    }
+    if (tracks.length) localStorage.setItem(CAT_KEY, JSON.stringify({ at: Date.now(), tracks }));
+    set({ extra: tracks.length ? tracks : state.extra, catalog: 'idle' });
+  } catch {
+    set({ catalog: 'error' });
+  }
+}
 
 /**
  * 음악 플레이어 (앱 전체에 하나).
@@ -13,6 +60,8 @@ export interface MusicState {
   error: string | null;
   saved: Set<string>; // 오프라인 저장된 곡
   durations: Record<string, number>; // 재생해 보고 알게 된 실제 길이
+  extra: Track[]; // 앱이 찾아온 쇼팽·드뷔시
+  catalog: 'idle' | 'loading' | 'error';
 }
 
 const DUR_KEY = 'planner.music.dur';
@@ -20,8 +69,9 @@ const loadDur = (): Record<string, number> => {
   try { return JSON.parse(localStorage.getItem(DUR_KEY) ?? '{}'); } catch { return {}; }
 };
 
-const first = () => (TRACKS.find((t) => t.id === getPrefs().musicTrack) ?? TRACKS[0]).id;
-let state: MusicState = { trackId: first(), playing: false, loading: false, error: null, saved: new Set(), durations: loadDur() };
+const first = () => (allTracks(loadCat().tracks).find((t) => t.id === getPrefs().musicTrack) ?? TRACKS[0]).id;
+export const allTracks = (extra: Track[] = state.extra) => [...TRACKS, ...extra];
+let state: MusicState = { trackId: first(), playing: false, loading: false, error: null, saved: new Set(), durations: loadDur(), extra: loadCat().tracks, catalog: 'idle' };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<MusicState>) => {
   state = { ...state, ...patch };
@@ -33,7 +83,7 @@ const blobs = new Map<string, string>();
 let loadToken = 0;
 let failStreak = 0;
 
-const trackOf = (id: string): Track => TRACKS.find((t) => t.id === id) ?? TRACKS[0];
+const trackOf = (id: string): Track => allTracks().find((t) => t.id === id) ?? TRACKS[0];
 let canOgg: boolean | null = null;
 const srcOf = (t: Track) => {
   if (canOgg === null) canOgg = new Audio().canPlayType('audio/ogg; codecs="vorbis"') !== '';
@@ -93,7 +143,7 @@ export async function play(id: string = state.trackId): Promise<void> {
     } catch {
       if (token !== loadToken) return;
       set({ loading: false, playing: false, error: navigator.onLine ? `'${t.title}'을(를) 불러오지 못해 다음 곡으로 넘어가요` : '처음 듣는 곡은 인터넷이 필요해요' });
-      if (navigator.onLine && ++failStreak < TRACKS.length) next(1, true);
+      if (navigator.onLine && ++failStreak < 8) next(1, true);
       return;
     }
   }
@@ -114,10 +164,11 @@ export function pause() {
 export const toggle = () => (state.playing ? pause() : play());
 
 export function next(dir: 1 | -1 = 1, auto = false) {
-  const i = TRACKS.findIndex((t) => t.id === state.trackId);
-  let n = TRACKS[(i + dir + TRACKS.length) % TRACKS.length];
-  if (getPrefs().musicShuffle && TRACKS.length > 1) {
-    do n = TRACKS[Math.floor(Math.random() * TRACKS.length)]; while (n.id === state.trackId);
+  const list = allTracks();
+  const i = list.findIndex((t) => t.id === state.trackId);
+  let n = list[(i + dir + list.length) % list.length];
+  if (getPrefs().musicShuffle && list.length > 1) {
+    do n = list[Math.floor(Math.random() * list.length)]; while (n.id === state.trackId);
   }
   if (audio) audio.currentTime = 0;
   if (state.playing || auto) play(n.id);
@@ -136,7 +187,7 @@ export function setVolume(v: number) {
 /** 곡 전체를 미리 받아 두기 (오프라인용) */
 export async function saveAll(onProgress?: (done: number, total: number) => void, album?: Track['album']) {
   let done = 0;
-  const list = TRACKS.filter((t) => !album || t.album === album);
+  const list = allTracks().filter((t) => !album || t.album === album);
   for (const t of list) {
     try {
       if (state.saved.has(t.id)) { onProgress?.(++done, list.length); continue; }
@@ -155,7 +206,7 @@ export async function saveAll(onProgress?: (done: number, total: number) => void
 export async function checkSaved() {
   if (!('caches' in window)) return;
   const saved = new Set(state.saved);
-  for (const t of TRACKS) if (await caches.match(srcOf(t), { ignoreSearch: true, ignoreVary: true })) saved.add(t.id);
+  for (const t of allTracks()) if (await caches.match(srcOf(t), { ignoreSearch: true, ignoreVary: true })) saved.add(t.id);
   set({ saved });
 }
 
@@ -172,7 +223,7 @@ function updateMediaSession(t: Track) {
   if (!navigator.mediaSession || typeof MediaMetadata === 'undefined') return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: t.title,
-    artist: `${ALBUMS[t.album].composer} · ${ALBUMS[t.album].performer}`,
+    artist: `${ALBUMS[t.album].composer} · ${performerOf(t)}`,
     album: ALBUMS[t.album].title,
     artwork: [{ src: new URL('icons/icon-512.png', document.baseURI).href, sizes: '512x512', type: 'image/png' }],
   });

@@ -4,11 +4,13 @@
  * Open Goldberg Variations / Open Well-Tempered Clavier (CC0, Wikimedia Commons).
  * 전주곡 1번만 앱에 들어 있고(public/music), 나머지는 처음 들을 때 Commons 에서 받아 저장.
  */
-export type Album = 'goldberg' | 'wtc';
+export type Album = 'goldberg' | 'wtc' | 'chopin' | 'debussy';
 
-export const ALBUMS: Record<Album, { title: string; composer: string; performer: string; license: 'CC0' }> = {
+export const ALBUMS: Record<Album, { title: string; composer: string; performer: string; license: 'CC0' | 'Public domain' }> = {
   goldberg: { title: '골드베르크 변주곡 BWV 988', composer: 'J.S. 바흐', performer: 'Kimiko Ishizaka', license: 'CC0' },
   wtc: { title: '평균율 클라비어곡집 1권', composer: 'J.S. 바흐', performer: 'Kimiko Ishizaka', license: 'CC0' },
+  chopin: { title: '쇼팽 피아노 소품', composer: 'F. 쇼팽', performer: '', license: 'Public domain' },
+  debussy: { title: '드뷔시 피아노 소품', composer: 'C. 드뷔시', performer: '', license: 'Public domain' },
 };
 
 export interface Track {
@@ -23,6 +25,11 @@ export interface Track {
   seconds: number;
   /** 앱에 들어 있는 파일 (public 기준) */
   file?: string;
+  /** Commons 원본 주소 (앱이 찾아온 곡) */
+  url?: string;
+  /** 앨범과 다르면 곡마다 */
+  performer?: string;
+  license?: 'CC0' | 'Public domain';
 }
 
 export const TRACKS: Track[] = [
@@ -78,12 +85,19 @@ export const TRACKS: Track[] = [
   { id: 'wtc1-p23', album: 'wtc', title: '전주곡 23번 B장조', commons: 'Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_45_Prelude_No._23_in_B_major,_BWV_868.ogg', dir: '6/63', seconds: 60 },
 ];
 
+export const performerOf = (t: Track) => t.performer || ALBUMS[t.album].performer || '연주자 미상';
 export const trackTitle = (t: Track) => `${ALBUMS[t.album].title.split(' ')[0]} · ${t.title}`;
 export const commonsPage = (t: Track) => `https://commons.wikimedia.org/wiki/File:${t.commons}`;
 
 /** 재생 주소: 앱 안 파일 → 원본 ogg → (ogg를 못 트는 사파리 등) Commons의 mp3 변환본 */
 export function trackUrl(t: Track, base: string, canOgg: boolean): string {
   if (t.file) return new URL(t.file, base).href;
+  if (t.url) {
+    const isOgg = /\.(ogg|oga)$/i.test(t.url);
+    if (!isOgg || canOgg) return t.url;
+    const file = t.url.split('/').pop()!;
+    return t.url.replace('/wikipedia/commons/', '/wikipedia/commons/transcoded/') + `/${file}.mp3`;
+  }
   const name = encodeURIComponent(t.commons);
   return canOgg
     ? `https://upload.wikimedia.org/wikipedia/commons/${t.dir}/${name}`

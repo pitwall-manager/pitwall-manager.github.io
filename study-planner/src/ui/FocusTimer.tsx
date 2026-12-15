@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { TRACKS } from '../assets/music';
-import { next, toggle, useMusic } from '../data/music';
+import { allTracks, next, toggle, useMusic } from '../data/music';
 import { useEffect } from 'react';
 import { HIGHLIGHTERS } from '../assets/registry';
 import { hash32 } from '../core/jitter';
@@ -114,7 +113,8 @@ export function FocusTimer({ onClose }: { onClose: () => void }) {
 /** 집중 모드 아래쪽의 작은 음악 조작 */
 function FocusMusic() {
   const m = useMusic();
-  const t = TRACKS.find((x) => x.id === m.trackId) ?? TRACKS[0];
+  const list = allTracks(m.extra);
+  const t = list.find((x) => x.id === m.trackId) ?? list[0];
   return (
     <div className="focus-music">
       <button type="button" className="music-btn" onClick={() => next(-1)} aria-label="이전 곡">⏮</button>
