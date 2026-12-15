@@ -9,6 +9,9 @@ import { IndexTabs, type Section } from './IndexTabs';
 import { PAGE_H, PAGE_W } from './layout';
 import { Page } from './Page';
 import { SettingsSheet } from './SettingsSheet';
+import { SessionSheet } from './SessionSheet';
+import { TimerBar } from './TimerBar';
+import { FocusTimer } from './FocusTimer';
 
 function useViewport() {
   const get = () => ({ w: window.innerWidth, h: window.innerHeight });
@@ -23,13 +26,15 @@ function useViewport() {
 
 const TAB_W = 44; // 설계 단위 (종이와 같이 scale됨)
 const PAD = 14;
-const NAV_H = 44;
+const NAV_H = 44 + 78; // 이동 버튼 + 타이머 카드
 
 export function App() {
   const prefs = usePrefs();
   const { w, h } = useViewport();
   const [date, setDate] = useState<DateKey>(todayKey);
   const [sheet, setSheet] = useState<'settings' | 'dday' | null>(null);
+  const [sessionsDate, setSessionsDate] = useState<DateKey | null>(null);
+  const [focus, setFocus] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   // 가로로 넓은 화면(태블릿/PC)은 양면 펼침, 세로 폰은 한 장
@@ -89,12 +94,12 @@ export function App() {
         >
           {spread ? (
             <>
-              <Page side="left"><DailyPage date={date} onOpenDday={openDday} /></Page>
-              <Page side="right"><DailyPage date={addDays(date, 1)} onOpenDday={openDday} /></Page>
+              <Page side="left"><DailyPage date={date} onOpenDday={openDday} onOpenSessions={setSessionsDate} /></Page>
+              <Page side="right"><DailyPage date={addDays(date, 1)} onOpenDday={openDday} onOpenSessions={setSessionsDate} /></Page>
               <div className="spread-gutter" />
             </>
           ) : (
-            <Page side="single"><DailyPage date={date} onOpenDday={openDday} /></Page>
+            <Page side="single"><DailyPage date={date} onOpenDday={openDday} onOpenSessions={setSessionsDate} /></Page>
           )}
           <div className="tabs-anchor" style={{ left: pagesW }}>
             <IndexTabs active="day" onSelect={onSection} onSettings={() => setSheet('settings')} />
@@ -108,9 +113,13 @@ export function App() {
         <button type="button" className="desk-btn" onClick={() => go(1)} aria-label="다음 날">›</button>
       </div>
 
+      <TimerBar onFocus={() => setFocus(true)} />
+
       {toast && <div className="toast paper-card">{toast}</div>}
       {sheet === 'settings' && <SettingsSheet onClose={() => setSheet(null)} />}
       {sheet === 'dday' && <DdaySheet onClose={() => setSheet(null)} />}
+      {sessionsDate && <SessionSheet date={sessionsDate} onClose={() => setSessionsDate(null)} />}
+      {focus && <FocusTimer onClose={() => setFocus(false)} />}
     </div>
   );
 }

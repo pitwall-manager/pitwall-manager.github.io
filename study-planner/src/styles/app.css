@@ -451,3 +451,157 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .dday-list li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 0.7px solid var(--ink-soft); }
 .dday-badge { font-family: var(--hand-family), cursive; font-size: 24px; color: #b23a32; min-width: 64px; }
 .dday-title { font-family: var(--hand-family), cursive; font-size: 22px; color: var(--pen); flex: 1; }
+
+/* ───────── 형광펜 레이어 ───────── */
+.tt-hl { mix-blend-mode: multiply; }
+.tt-stroke { opacity: 0.64; }
+.tt-nib { opacity: 0.9; animation: nib 1.2s ease-in-out infinite; }
+@keyframes nib { 50% { opacity: 0.35; } }
+.tt-flash { animation: tt-flash 1.3s ease-in-out; }
+@keyframes tt-flash {
+  0% { opacity: 1; }
+  25% { opacity: 0.35; }
+  50% { opacity: 1; }
+  70% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+.timetable { cursor: pointer; }
+.d-total { cursor: pointer; }
+
+/* ───────── 타이머 카드 ───────── */
+.timer-card {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, 100%);
+  height: 66px;
+  padding: 0 12px 0 14px;
+  transform: rotate(-0.4deg);
+  z-index: 5;
+}
+.timer-card.is-running { box-shadow: 0 1px 1px rgba(60, 40, 20, 0.2), 0 10px 26px -6px rgba(20, 12, 4, 0.5), inset 3px 0 0 #c0392b; }
+.timer-subject {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 82px;
+  height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.timer-subject:disabled { cursor: default; }
+.timer-subject-hl { position: absolute; left: 2px; top: 18px; }
+.timer-subject-name { position: relative; font-family: var(--hand-family), cursive; font-size: calc(var(--hand-size) * 1.15); color: var(--pen); padding-left: 6px; }
+.timer-caret { font-size: 10px; color: var(--print-soft); margin-left: 4px; }
+.timer-clock {
+  flex: 1;
+  font-family: var(--print-family);
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--print);
+  text-align: center;
+}
+.is-paused .timer-clock { opacity: 0.5; }
+.timer-actions { display: flex; gap: 6px; align-items: center; }
+.timer-btn {
+  height: 36px;
+  min-width: 56px;
+  padding: 0 12px;
+  border: 1.2px solid var(--ink);
+  border-radius: 18px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--print);
+  cursor: pointer;
+}
+.timer-btn:disabled { opacity: 0.4; }
+.timer-btn--start { background: var(--ink); color: var(--paper-color); }
+.timer-btn--stop { border-color: #a33a2e; color: #a33a2e; }
+.timer-btn--icon { min-width: 36px; width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border-color: var(--ink-soft); }
+.timer-picker {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 8px;
+  width: 150px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+}
+.timer-ink-dot { display: none; }
+
+@media (max-width: 420px) {
+  .timer-card { gap: 6px; padding: 0 8px; }
+  .timer-clock { font-size: 22px; }
+  .timer-btn { min-width: 0; padding: 0 10px; }
+}
+
+/* ───────── 집중 모드 ───────── */
+.focus {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(120% 90% at 50% 35%, rgba(255, 230, 190, 0.18), transparent 60%),
+    var(--desk-texture),
+    linear-gradient(160deg, #6a5a4a, #4f4337);
+  padding: 16px;
+}
+.focus-paper {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 100%;
+  aspect-ratio: 560 / 792;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background-color: var(--paper-color);
+  background-image: radial-gradient(140% 110% at 50% 45%, transparent 62%, rgba(110, 80, 40, 0.10)), var(--paper-texture);
+  background-size: 100% 100%, 480px 480px;
+  border-radius: 4px;
+  box-shadow: 0 22px 40px -12px rgba(20, 12, 4, 0.6);
+  animation: sheet-in 0.25s ease-out;
+}
+.focus-close { position: absolute; top: 10px; right: 14px; border: 0; background: none; font-size: 30px; color: var(--print-soft); cursor: pointer; }
+.focus-subject { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.focus-subject .hand { font-size: calc(var(--hand-size) * 1.7); }
+.focus-dial { width: min(78%, 56vh); height: auto; overflow: visible; }
+.dial-ring { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.dial-hl { fill: none; stroke-width: 13; opacity: 0.6; mix-blend-mode: multiply; stroke-linecap: butt; transition: stroke-dasharray 0.6s ease; }
+.dial-tick { stroke: var(--ink-mid); stroke-width: 1; }
+.dial-tick--long { stroke: var(--ink); stroke-width: 1.6; }
+.dial-num { font-family: var(--print-family); font-size: 12px; font-weight: 500; fill: var(--print); text-anchor: middle; dominant-baseline: central; }
+.dial-hand { transition: transform 0.25s cubic-bezier(0.4, 2.2, 0.6, 1); }
+.dial-hand line { stroke: #a33a2e; stroke-width: 1.6; stroke-linecap: round; }
+.dial-pin { fill: var(--ink); }
+.focus-clock { font-family: var(--print-family); font-variant-numeric: tabular-nums; font-size: clamp(34px, 9vw, 56px); font-weight: 200; color: var(--print); letter-spacing: 0.03em; }
+.focus-clock.is-paused { animation: blink 1.4s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.35; } }
+.focus-actions { display: flex; gap: 10px; }
+.focus-actions .timer-btn { height: 44px; min-width: 96px; font-size: 15px; border-radius: 22px; }
+
+/* ───────── 기록 시트 ───────── */
+.session-list { list-style: none; padding: 0; margin: 10px 0; }
+.session-row { padding: 10px 0; border-bottom: 0.7px solid var(--ink-soft); display: flex; flex-direction: column; gap: 6px; }
+.session-subjects { display: flex; flex-wrap: wrap; gap: 2px; }
+.session-subj { position: relative; height: 28px; padding: 0 8px; border: 0; background: none; cursor: pointer; opacity: 0.45; display: flex; align-items: center; }
+.session-subj .hl-swatch { position: absolute; left: 4px; top: 12px; }
+.session-subj .subject-name { font-size: calc(var(--hand-size) * 0.85); }
+.session-subj.is-on { opacity: 1; }
+.session-times { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+.session-times input { font: inherit; font-size: 16px; border: 0; border-bottom: 1px solid var(--ink-mid); background: transparent; color: var(--pen); padding: 2px 0; border-radius: 0; }
+.session-live { color: #a33a2e; font-weight: 600; font-size: 13px; }
+.session-dur { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dayTotalMinutes, splitHM } from '../core/aggregate';
 import { type DateKey, ddayLabel, dayEnd, dayStart, parseKey, todayKey, weekdayKo } from '../core/day';
 import { hash32 } from '../core/jitter';
@@ -10,19 +10,16 @@ import { HandInput } from './HandInput';
 import { HandText } from './HandText';
 import { SubjectCell } from './SubjectCell';
 import { Timetable } from './Timetable';
+import { useNow } from './useNow';
+import { timetableSegments } from '../core/timetable';
+import { SESSION_ENDED } from '../data/timer';
 
-function useNow(intervalMs: number) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
-
-export function DailyPage({ date, onOpenDday }: { date: DateKey; onOpenDday: () => void }) {
+export function DailyPage({
+  date, onOpenDday, onOpenSessions,
+}: { date: DateKey; onOpenDday: () => void; onOpenSessions: (date: DateKey) => void }) {
   const { m, d } = parseKey(date);
-  const subjects = useLiveQuery(() => db.subjects.orderBy('order').filter((s) => !s.archived).toArray(), []) ?? [];
+  const allSubjects = useLiveQuery(() => db.subjects.orderBy('order').toArray(), []) ?? [];
+  const subjects = allSubjects.filter((s) => !s.archived);
   const tasks = useLiveQuery(() => db.tasks.where('date').equals(date).toArray(), [date]) ?? [];
   const day = useLiveQuery(() => db.days.get(date), [date]);
   const today = todayKey();
@@ -32,11 +29,24 @@ export function DailyPage({ date, onOpenDday }: { date: DateKey; onOpenDday: () 
     () => db.sessions.where('start').below(dayEnd(date)).filter((s) => s.end === null || s.end > dayStart(date)).toArray(),
     [date],
   ) ?? [];
-  const now = useNow(30_000);
+  const hasActive = sessions.some((s) => s.end === null);
+  const now = useNow(hasActive ? 5_000 : 60_000);
   const { h, m: min } = splitHM(dayTotalMinutes(sessions, date, now));
+  const nowMinute = Math.floor(now / 60_000) * 60_000; // 획은 1분 단위로만 바뀜
+  const segments = useMemo(
+    () => timetableSegments(sessions, date, hasActive ? nowMinute : now),
+    [sessions, date, hasActive ? nowMinute : 0],
+  );
+  // 공부 끝나면 오늘 칠한 타임테이블이 한 번 반짝
+  const [flash, setFlash] = useState(0);
+  useEffect(() => {
+    const on = () => setFlash(Date.now());
+    window.addEventListener(SESSION_ENDED, on);
+    return () => window.removeEventListener(SESSION_ENDED, on);
+  }, []);
 
   const bySlot = new Map(tasks.map((t) => [t.slot, t]));
-  const subjectById = new Map(subjects.map((s) => [s.id, s]));
+  const subjectById = new Map(allSubjects.map((s) => [s.id, s]));
   const dateSeed = hash32(date);
 
   return (
@@ -69,7 +79,7 @@ export function DailyPage({ date, onOpenDday }: { date: DateKey; onOpenDday: () 
             ariaLabel="오늘의 목표"
           />
         </div>
-        <div className="d-cell d-total" title="타이머 기록에서 자동 계산">
+        <div className="d-cell d-total" title="타이머 기록에서 자동 계산 · 눌러서 기록 보기" onClick={() => onOpenSessions(date)}>
           <span className="hand hand-lg d-num"><HandText text={String(h)} seed={dateSeed + 3} /></span>
           <span className="print">h</span>
           <span className="hand hand-lg d-num"><HandText text={String(min).padStart(2, '0')} seed={dateSeed + 4} /></span>
@@ -122,7 +132,12 @@ export function DailyPage({ date, onOpenDday }: { date: DateKey; onOpenDday: () 
             ))}
           </div>
         </div>
-        <Timetable />
+        <Timetable
+          segments={segments}
+          colorOf={(id) => subjectById.get(id)?.color ?? 'yellow'}
+          flash={flash}
+          onTap={() => onOpenSessions(date)}
+        />
       </div>
     </div>
   );

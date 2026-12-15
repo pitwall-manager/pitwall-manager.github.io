@@ -5,6 +5,7 @@ import type { HandFont, PaperTheme } from '../assets/registry';
 export interface Prefs {
   paper: PaperTheme;
   font: HandFont;
+  lastSubjectId?: string;
 }
 
 const KEY = 'planner.prefs';
