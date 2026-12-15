@@ -15,6 +15,7 @@ export interface InkStroke {
   points: [number, number, number][];
   color: string;
   size: number;
+  pen?: boolean; // 실제 필압이 있는 펜으로 쓴 획
 }
 
 export interface Task {
@@ -25,6 +26,7 @@ export interface Task {
   text: string;
   ink?: InkStroke[]; // 필기로 쓴 할 일 (3단계)
   done: boolean;
+  movedTo?: DateKey; // 다음 날로 옮겨쓴 할 일
   updatedAt: number;
 }
 
@@ -85,6 +87,7 @@ export interface DayPage {
   date: DateKey;
   goal: string;
   memo: string[];
+  carry?: 'done' | 'dismissed'; // 옮겨쓰기 제안 처리 여부
 }
 
 export const db = new Dexie('study-planner') as Dexie & {

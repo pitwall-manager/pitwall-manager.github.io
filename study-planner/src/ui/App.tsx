@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DESK_TEXTURE, HAND_FONTS, PAPERS } from '../assets/registry';
-import { type DateKey, addDays, todayKey } from '../core/day';
+import { type DateKey, todayKey } from '../core/day';
 import { usePrefs } from '../data/prefs';
 import { requestPersistentStorage } from '../data/repo';
-import { DailyPage } from './DailyPage';
+import { FlipBook, type FlipBookHandle } from './FlipBook';
+import { PenTools } from './PenTools';
 import { DdaySheet } from './DdaySheet';
 import { IndexTabs, type Section } from './IndexTabs';
 import { PAGE_H, PAGE_W } from './layout';
-import { Page } from './Page';
 import { SettingsSheet } from './SettingsSheet';
 import { SessionSheet } from './SessionSheet';
 import { TimerBar } from './TimerBar';
@@ -26,7 +26,7 @@ function useViewport() {
 
 const TAB_W = 44; // 설계 단위 (종이와 같이 scale됨)
 const PAD = 14;
-const NAV_H = 44 + 78; // 이동 버튼 + 타이머 카드
+const NAV_H = 52 + 78; // 펜 꽂이 + 타이머 카드
 
 export function App() {
   const prefs = usePrefs();
@@ -58,18 +58,18 @@ export function App() {
     requestPersistentStorage();
   }, []);
 
-  // 임시 이동 (3단계에서 페이지 넘김으로 바뀜). 입력 중엔 화살표가 커서 이동에 쓰이도록 무시
-  const go = useCallback((n: number) => setDate((d) => addDays(d, n)), []);
+  const book = useRef<FlipBookHandle>(null);
+  // PC: 화살표 키로 넘기기. 입력 중엔 화살표가 커서 이동에 쓰이도록 무시
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
-      if (e.key === 'ArrowRight') go(1);
-      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') book.current?.flip(1);
+      if (e.key === 'ArrowLeft') book.current?.flip(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -79,7 +79,7 @@ export function App() {
 
   const onSection = (s: Section) => {
     if (s !== 'day') setToast(s === 'stats' ? '통계는 6단계에서 열려요' : `${s === 'month' ? '월간' : '주간'}은 4단계에서 열려요`);
-    else setDate(todayKey());
+    else book.current?.flipTo(todayKey());
   };
 
   const openDday = () => setSheet('dday');
@@ -88,30 +88,24 @@ export function App() {
   return (
     <div className="desk">
       <div className="notebook-wrap" style={{ width: (pagesW + TAB_W) * scale, height: PAGE_H * scale }}>
-        <div
-          className={`notebook ${spread ? 'is-spread' : 'is-single'}`}
-          style={{ width: pagesW, height: PAGE_H, transform: `scale(${scale})` }}
-        >
-          {spread ? (
-            <>
-              <Page side="left"><DailyPage date={date} onOpenDday={openDday} onOpenSessions={setSessionsDate} /></Page>
-              <Page side="right"><DailyPage date={addDays(date, 1)} onOpenDday={openDday} onOpenSessions={setSessionsDate} /></Page>
-              <div className="spread-gutter" />
-            </>
-          ) : (
-            <Page side="single"><DailyPage date={date} onOpenDday={openDday} onOpenSessions={setSessionsDate} /></Page>
-          )}
+        <div className="notebook" style={{ width: pagesW + TAB_W, height: PAGE_H, transform: `scale(${scale})` }}>
+          <FlipBook
+            ref={book}
+            anchor={date}
+            onAnchor={setDate}
+            spread={spread}
+            scale={scale}
+            onOpenDday={openDday}
+            onOpenSessions={setSessionsDate}
+            onToast={setToast}
+          />
           <div className="tabs-anchor" style={{ left: pagesW }}>
             <IndexTabs active="day" onSelect={onSection} onSettings={() => setSheet('settings')} />
           </div>
         </div>
       </div>
 
-      <div className="desk-nav">
-        <button type="button" className="desk-btn" onClick={() => go(-1)} aria-label="이전 날">‹</button>
-        <button type="button" className={`desk-btn desk-btn--today ${isToday ? 'is-dim' : ''}`} onClick={() => setDate(todayKey())}>오늘</button>
-        <button type="button" className="desk-btn" onClick={() => go(1)} aria-label="다음 날">›</button>
-      </div>
+      <PenTools onToday={() => book.current?.flipTo(todayKey())} isToday={isToday} />
 
       <TimerBar onFocus={() => setFocus(true)} />
 

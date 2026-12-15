@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { mulberry32, hash32 } from '../core/jitter';
 
 /** 인쇄된 네모 + 손으로 그은 체크 (그려지는 애니메이션) */
-export function CheckBox({ checked, onToggle, seedKey }: { checked: boolean; onToggle: () => void; seedKey: string }) {
+export function CheckBox({ checked, onToggle, seedKey, moved }: { checked: boolean; onToggle: () => void; seedKey: string; moved?: boolean }) {
   const d = useMemo(() => {
     const r = mulberry32(hash32(seedKey));
     const j = (n: number) => ((r() - 0.5) * n).toFixed(2);
@@ -24,6 +24,11 @@ export function CheckBox({ checked, onToggle, seedKey }: { checked: boolean; onT
       }}
     >
       <span className="checkbox-box" />
+      {moved && !checked && (
+        <svg className="checkbox-mark checkbox-moved" viewBox="0 0 16 16" overflow="visible" aria-label="옮겨씀">
+          <path d="M1 8.5 Q 7 7.6 14 8 M10 4.5 Q 12.5 6.5 14.5 8 Q 12 10 10.5 12" pathLength={1} />
+        </svg>
+      )}
       {checked && (
         <svg className="checkbox-mark" viewBox="0 0 16 16" overflow="visible">
           <path d={d} pathLength={1} />

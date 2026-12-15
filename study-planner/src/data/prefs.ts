@@ -1,15 +1,21 @@
 import { useSyncExternalStore } from 'react';
-import type { HandFont, PaperTheme } from '../assets/registry';
+import type { HandFont, PaperTheme, PenInk } from '../assets/registry';
 
 /** 화면 설정 — 첫 화면부터 깜빡임 없이 적용하려고 localStorage에 둔다. (백업에도 포함 예정) */
 export interface Prefs {
   paper: PaperTheme;
   font: HandFont;
   lastSubjectId?: string;
+  penInk: PenInk;
+  tool: 'pen' | 'eraser';
+  /** 손가락·마우스로도 필기 (펜이 없는 기기용). 끄면 펜슬/S펜만 필기 */
+  fingerInk: boolean;
+  /** 페이지 넘김: auto(기기 성능 보고 결정) / simple */
+  flip: 'auto' | 'simple';
 }
 
 const KEY = 'planner.prefs';
-const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum' };
+const DEFAULTS: Prefs = { paper: 'cream', font: 'nanum', penInk: 'black', tool: 'pen', fingerInk: false, flip: 'auto' };
 
 let current: Prefs = (() => {
   try {
@@ -26,6 +32,8 @@ export function setPrefs(patch: Partial<Prefs>) {
   localStorage.setItem(KEY, JSON.stringify(current));
   listeners.forEach((l) => l());
 }
+
+export const getPrefs = () => current;
 
 export function usePrefs(): Prefs {
   return useSyncExternalStore(

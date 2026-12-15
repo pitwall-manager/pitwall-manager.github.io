@@ -16,18 +16,42 @@ export const PAPERS: Record<PaperTheme, { label: string; texture: string; color:
 
 export const DESK_TEXTURE = `${base}assets/desk.svg`;
 
-export type HighlighterColor = 'yellow' | 'green' | 'pink' | 'sky' | 'orange';
+export type HighlighterColor =
+  | 'yellow' | 'lemon' | 'green' | 'mint' | 'sky' | 'blue'
+  | 'lavender' | 'purple' | 'pink' | 'coral' | 'orange' | 'peach';
 
-/** 형광펜 잉크 색. 실제 칠은 multiply 블렌드 + 반투명으로 얹는다. */
+/** 형광펜 잉크 색 12가지. 실제 칠은 multiply 블렌드 + 반투명으로 얹는다. */
 export const HIGHLIGHTERS: Record<HighlighterColor, { label: string; ink: string }> = {
   yellow: { label: '노랑', ink: '#ffe342' },
+  lemon: { label: '레몬', ink: '#e9f25a' },
   green: { label: '연두', ink: '#b2ec5d' },
-  pink: { label: '분홍', ink: '#ff94c6' },
+  mint: { label: '민트', ink: '#7fe3c4' },
   sky: { label: '하늘', ink: '#86d3fb' },
+  blue: { label: '파랑', ink: '#93acff' },
+  lavender: { label: '라벤더', ink: '#c6a9ff' },
+  purple: { label: '보라', ink: '#e29cf0' },
+  pink: { label: '분홍', ink: '#ff94c6' },
+  coral: { label: '코랄', ink: '#ff8f84' },
   orange: { label: '주황', ink: '#ffb056' },
+  peach: { label: '살구', ink: '#ffcf9e' },
 };
 
-export const HIGHLIGHTER_ORDER: HighlighterColor[] = ['yellow', 'green', 'pink', 'sky', 'orange'];
+export const HIGHLIGHTER_ORDER: HighlighterColor[] = [
+  'yellow', 'green', 'pink', 'sky', 'orange', 'lavender', 'mint', 'coral', 'blue', 'lemon', 'purple', 'peach',
+];
+
+/** 아직 안 쓴 색부터 고르기 */
+export function nextFreeColor(used: HighlighterColor[]): HighlighterColor {
+  return HIGHLIGHTER_ORDER.find((c) => !used.includes(c)) ?? HIGHLIGHTER_ORDER[used.length % HIGHLIGHTER_ORDER.length];
+}
+
+/** 펜 잉크 (필기) */
+export const PEN_INKS = {
+  black: { label: '검정', ink: '#24211f' },
+  blue: { label: '파랑', ink: '#27449a' },
+  red: { label: '빨강', ink: '#b5322a' },
+} as const;
+export type PenInk = keyof typeof PEN_INKS;
 
 export type HandFont = 'nanum' | 'gaegu' | 'gamja';
 

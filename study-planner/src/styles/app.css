@@ -418,11 +418,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .font-opt.is-on { background: rgba(255, 227, 66, 0.28); }
 
 .subject-list { list-style: none; margin: 0; padding: 0; }
-.subject-row { display: flex; align-items: center; gap: 8px; height: 40px; border-bottom: 0.7px solid var(--ink-soft); }
+.subject-row { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; border-bottom: 0.7px solid var(--ink-soft); }
+.subject-row .hand-field { height: 34px; }
 .subject-row-name { flex: 0 0 96px; }
-.color-opts { display: flex; gap: 2px; flex: 1; }
+.color-opts { display: grid; grid-template-columns: repeat(6, auto); justify-content: start; gap: 0 1px; flex: 1; }
 .color-opt { border: 0; background: none; padding: 4px 3px; cursor: pointer; border-radius: 3px; }
 .color-opt.is-on { box-shadow: inset 0 0 0 1.4px var(--pen); }
+.color-opt.is-used { opacity: 0.38; }
 .link-btn { white-space: nowrap; flex: none; border: 0; background: none; padding: 6px 4px; font-size: 12px; color: var(--print-soft); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 .dday-form { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 14px; }
@@ -605,3 +607,64 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .session-times input { font: inherit; font-size: 16px; border: 0; border-bottom: 1px solid var(--ink-mid); background: transparent; color: var(--pen); padding: 2px 0; border-radius: 0; }
 .session-live { color: #a33a2e; font-weight: 600; font-size: 13px; }
 .session-dur { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ───────── 노트 / 페이지 넘김 ───────── */
+.notebook-pages { position: absolute; top: 0; left: 0; z-index: 1; }
+.flip { position: absolute; top: 0; width: 560px; height: 792px; transform-origin: 50% 50%; z-index: 3; pointer-events: none; }
+.flip-slot { position: absolute; inset: 0; transform-origin: 50% 50%; z-index: 1; } /* 같은 z-index → DOM 순서대로 쌓임 */
+.flip-slot > .page, .flip-ghost .page { left: 0 !important; }
+.flip-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; }
+.flip-flap-shadow { position: absolute; inset: 0; z-index: 1; filter: drop-shadow(0 0 7px rgba(30, 18, 6, 0.28)); }
+.flip-flap { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform, clip-path; }
+.flip-flap .page-paper { box-shadow: none !important; border-radius: 0 !important; }
+.flip-ghost { position: absolute; inset: 0; opacity: 0.11; }
+.flip-ghost .page-paper, .flip-ghost .page-binding { display: none; }
+.flip-edge { position: absolute; top: 0; height: 792px; z-index: 6; touch-action: none; cursor: grab; }
+.flip-edge--next:hover { background: linear-gradient(to left, rgba(60, 40, 20, 0.07), transparent); }
+.flip-edge--prev:hover { background: linear-gradient(to right, rgba(60, 40, 20, 0.07), transparent); }
+.is-copy, .is-copy * { pointer-events: none !important; }
+.simple-next .page { animation: slide-next 0.26s ease-out; }
+.simple-prev .page { animation: slide-prev 0.26s ease-out; }
+@keyframes slide-next { from { transform: translateX(26px); opacity: 0.35; } }
+@keyframes slide-prev { from { transform: translateX(-26px); opacity: 0.35; } }
+
+/* ───────── 필기 ───────── */
+.ink-surface { position: relative; width: 100%; height: 100%; touch-action: none; }
+.ink-layer { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 4; }
+.ink-writing { animation: ink-in 0.32s ease-out both; }
+@keyframes ink-in { from { opacity: 0; } }
+
+/* 옮겨쓰기: 써지는 애니메이션 */
+.d-task.is-writing .hand-ink, .d-task.is-writing .subject-btn {
+  animation: write-in 0.75s steps(16, end) both;
+  animation-delay: calc(var(--w) * 260ms);
+}
+@keyframes write-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.d-task.is-moved .d-task-text .hand-ink, .d-task.is-moved .subject-name { opacity: 0.45; }
+.checkbox-moved path { fill: none; stroke: var(--pen); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+
+.carry-card {
+  position: absolute;
+  left: 18px;
+  top: 168px;
+  width: 268px;
+  padding: 18px 16px 14px;
+  z-index: 8;
+  background-color: #fbeea0;
+  background-image: none;
+  transform: rotate(-1.6deg);
+  animation: sheet-in 0.3s ease-out;
+}
+.carry-tape { position: absolute; top: -9px; left: 50%; width: 70px; height: 18px; margin-left: -35px; background: rgba(225, 205, 160, 0.75); transform: rotate(3deg); }
+.carry-text { margin: 0 0 12px; font-family: var(--hand-family), cursive; font-size: calc(var(--hand-size) * 1.05); color: var(--pen); }
+.carry-text b { font-weight: 400; background: linear-gradient(transparent 55%, rgba(255, 150, 80, 0.5) 55%); }
+.carry-actions { display: flex; gap: 8px; }
+
+/* ───────── 펜 꽂이 ───────── */
+.pen-tools { flex: none; display: flex; align-items: flex-end; gap: 6px; height: 52px; padding: 0 4px; }
+.pen { border: 0; background: none; padding: 0 3px; height: 46px; display: flex; align-items: flex-end; cursor: pointer; transition: transform 0.15s ease; filter: drop-shadow(1px 2px 1px rgba(20, 12, 4, 0.35)); }
+.pen.is-on { transform: translateY(-7px); }
+.pen-sep { width: 8px; }
+.desk-btn--small { height: 30px; min-width: 34px; font-size: 12px; font-weight: 600; padding: 0 10px; align-self: center; }
+.desk-btn--small:disabled { opacity: 0.45; }
+.desk-btn--toggle.is-on { background: #fbeea0; }

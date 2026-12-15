@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { HAND_FONTS, HIGHLIGHTERS, HIGHLIGHTER_ORDER, PAPERS, type HandFont, type PaperTheme } from '../assets/registry';
+import { HAND_FONTS, HIGHLIGHTERS, HIGHLIGHTER_ORDER, PAPERS, nextFreeColor, type HandFont, type PaperTheme } from '../assets/registry';
 import { db } from '../data/db';
 import { addSubject, updateSubject } from '../data/repo';
 import { setPrefs, usePrefs } from '../data/prefs';
@@ -50,6 +50,18 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         ))}
       </div>
 
+      <h3 className="sheet-h3">필기와 넘김</h3>
+      <div className="font-opts">
+        <button type="button" className={`font-opt ${prefs.fingerInk ? 'is-on' : ''}`} onClick={() => setPrefs({ fingerInk: !prefs.fingerInk })}>
+          <span>손가락·마우스로도 필기</span>
+          <span className="print print-tiny">{prefs.fingerInk ? '켬' : '끔 · 펜슬/S펜만 필기'}</span>
+        </button>
+        <button type="button" className="font-opt" onClick={() => setPrefs({ flip: prefs.flip === 'auto' ? 'simple' : 'auto' })}>
+          <span>페이지 넘김</span>
+          <span className="print print-tiny">{prefs.flip === 'auto' ? '종이처럼 휘어지게' : '간단하게 (저사양)'}</span>
+        </button>
+      </div>
+
       <h3 className="sheet-h3">과목과 형광펜</h3>
       <ul className="subject-list">
         {subjects.map((s) => (
@@ -58,9 +70,10 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               onSave={(v) => v.trim() && updateSubject(s.id, { name: v.trim() })} ariaLabel="과목 이름" />
             <div className="color-opts">
               {HIGHLIGHTER_ORDER.map((c) => (
-                <button key={c} type="button" className={`color-opt ${s.color === c ? 'is-on' : ''}`}
+                <button key={c} type="button"
+                  className={`color-opt ${s.color === c ? 'is-on' : ''} ${s.color !== c && subjects.some((o) => o.color === c) ? 'is-used' : ''}`}
                   aria-label={HIGHLIGHTERS[c].label} onClick={() => updateSubject(s.id, { color: c })}>
-                  <HighlightSwatch color={c} width={30} height={14} seedKey={`c-${s.id}-${c}`} />
+                  <HighlightSwatch color={c} width={22} height={11} seedKey={`c-${s.id}-${c}`} />
                 </button>
               ))}
             </div>
@@ -68,7 +81,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="link-btn" onClick={() => addSubject('새 과목', HIGHLIGHTER_ORDER[subjects.length % 5])}>
+      <button type="button" className="link-btn" onClick={() => addSubject('새 과목', nextFreeColor(subjects.map((x) => x.color)))}>
         + 과목 추가
       </button>
 
