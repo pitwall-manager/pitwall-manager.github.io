@@ -24,7 +24,7 @@ interface Props {
 const at = (r: PageRef, d: number): PageRef => ({ section: r.section, index: r.index + d });
 const same = (a: PageRef, b: PageRef) => a.section === b.section && a.index === b.index;
 
-/** 페이지 보기: 버튼/키로 넘기고, 바뀔 때는 짧게 미끄러지는 효과만 */
+/** 페이지 보기: 버튼/키로 넘기고, 애니메이션 없이 바로 바뀐다 */
 export function Pager({ anchor, onAnchor, spread, renderPage, ref }: Props) {
   const [anim, setAnim] = useState<{ dir: 'next' | 'prev'; n: number } | null>(null);
   const n = useRef(0);

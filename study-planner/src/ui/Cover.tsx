@@ -22,7 +22,7 @@ export function Cover({ left, onClose }: { left: number; onClose: () => void }) 
   const open = () => {
     setDecoUi({ on: false, selected: null, target: null });
     setOpening(true);
-    setTimeout(onClose, 850);
+    setTimeout(onClose, 300);
   };
   return (
     <>

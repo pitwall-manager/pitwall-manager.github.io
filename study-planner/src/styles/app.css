@@ -372,9 +372,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   overflow: auto;
   padding: 22px 22px 18px;
   transform: rotate(-0.5deg);
-  animation: sheet-in 0.22s ease-out;
+  animation: sheet-in 0.16s ease-out;
 }
-@keyframes sheet-in { from { transform: translateY(14px) rotate(-1.5deg); opacity: 0; } }
+@keyframes sheet-in { from { opacity: 0; } }
 .sheet-tape {
   position: sticky;
   top: -22px;
@@ -461,14 +461,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 /* ───────── 형광펜 레이어 ───────── */
 .tt-hl { mix-blend-mode: multiply; }
 .tt-stroke { opacity: 0.64; }
-.tt-nib { opacity: 0.9; animation: nib 1.2s ease-in-out infinite; }
-@keyframes nib { 50% { opacity: 0.35; } }
-.tt-flash { animation: tt-flash 1.3s ease-in-out; }
+.tt-nib { opacity: 0.75; }
+.tt-flash { animation: tt-flash 0.5s ease-out; }
 @keyframes tt-flash {
-  0% { opacity: 1; }
-  25% { opacity: 0.35; }
-  50% { opacity: 1; }
-  70% { opacity: 0.55; }
+  0% { opacity: 0.4; }
   100% { opacity: 1; }
 }
 .timetable { cursor: pointer; }
@@ -579,7 +575,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   background-size: 100% 100%, 480px 480px;
   border-radius: 4px;
   box-shadow: 0 22px 40px -12px rgba(20, 12, 4, 0.6);
-  animation: sheet-in 0.25s ease-out;
+  animation: sheet-in 0.16s ease-out;
 }
 .focus-close { position: absolute; top: 10px; right: 14px; border: 0; background: none; font-size: 30px; color: var(--print-soft); cursor: pointer; }
 .focus-subject { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -590,12 +586,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .dial-tick { stroke: var(--ink-mid); stroke-width: 1; }
 .dial-tick--long { stroke: var(--ink); stroke-width: 1.6; }
 .dial-num { font-family: var(--print-family); font-size: 12px; font-weight: 500; fill: var(--print); text-anchor: middle; dominant-baseline: central; }
-.dial-hand { transition: transform 0.25s cubic-bezier(0.4, 2.2, 0.6, 1); }
+.dial-hand { transition: transform 0.2s ease-out; }
 .dial-hand line { stroke: #a33a2e; stroke-width: 1.6; stroke-linecap: round; }
 .dial-pin { fill: var(--ink); }
 .focus-clock { font-family: var(--print-family); font-variant-numeric: tabular-nums; font-size: clamp(34px, 9vw, 56px); font-weight: 200; color: var(--print); letter-spacing: 0.03em; }
-.focus-clock.is-paused { animation: blink 1.4s steps(2) infinite; }
-@keyframes blink { 50% { opacity: 0.35; } }
+.focus-clock.is-paused { opacity: 0.5; }
 .focus-actions { display: flex; gap: 10px; }
 .focus-actions .timer-btn { height: 44px; min-width: 96px; font-size: 15px; border-radius: 22px; }
 
@@ -615,22 +610,19 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 /* ───────── 노트 / 페이지 넘김 ───────── */
 .notebook-pages { position: absolute; top: 0; left: 0; z-index: 1; }
 .is-copy, .is-copy * { pointer-events: none !important; }
-.simple-next .page { animation: slide-next 0.26s ease-out; }
-.simple-prev .page { animation: slide-prev 0.26s ease-out; }
-@keyframes slide-next { from { transform: translateX(26px); opacity: 0.35; } }
-@keyframes slide-prev { from { transform: translateX(-26px); opacity: 0.35; } }
+/* 쪽을 넘길 때는 애니메이션 없이 바로 바뀐다 */
 
 /* ───────── 필기 ───────── */
 .ink-surface { position: relative; width: 100%; height: 100%; }
 :root[data-ink='on'] .ink-surface.is-interactive { touch-action: none; }
 .ink-layer { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 4; }
-.ink-writing { animation: ink-in 0.32s ease-out both; }
+.ink-writing { animation: ink-in 0.25s ease-out both; }
 @keyframes ink-in { from { opacity: 0; } }
 
 /* 옮겨쓰기: 써지는 애니메이션 */
 .d-task.is-writing .hand-ink, .d-task.is-writing .subject-btn {
-  animation: write-in 0.75s steps(16, end) both;
-  animation-delay: calc(var(--w) * 260ms);
+  animation: write-in 0.45s ease-out both;
+  animation-delay: calc(var(--w) * 90ms);
 }
 @keyframes write-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .d-task.is-moved .d-task-text .hand-ink, .d-task.is-moved .subject-name { opacity: 0.45; }
@@ -646,7 +638,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   background-color: #fbeea0;
   background-image: none;
   transform: rotate(-1.6deg);
-  animation: sheet-in 0.3s ease-out;
+  animation: sheet-in 0.16s ease-out;
 }
 .carry-tape { position: absolute; top: -9px; left: 50%; width: 70px; height: 18px; margin-left: -35px; background: rgba(225, 205, 160, 0.75); transform: rotate(3deg); }
 .carry-text { margin: 0 0 12px; font-family: var(--hand-family), cursive; font-size: calc(var(--hand-size) * 1.05); color: var(--pen); }
@@ -815,8 +807,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .deco-tip { flex-basis: 100%; }
 
 /* ───────── 표지 ───────── */
-.cover { position: absolute; top: 0; z-index: 9; transform-origin: 0 50%; transition: transform 0.85s cubic-bezier(0.5, 0, 0.6, 1); perspective: 2000px; }
-.cover.is-opening { transform: perspective(2200px) rotateY(-91deg); }
+.cover { position: absolute; top: 0; z-index: 9; transform-origin: 0 50%; transition: opacity 0.3s ease-out; }
+.cover.is-opening { opacity: 0; pointer-events: none; }
 .cover-board {
   position: absolute; inset: -6px -8px -6px -2px; border-radius: 4px 12px 12px 4px;
   background-color: var(--cover);
@@ -840,9 +832,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 /* ───────── 형광펜 뚜껑 ───────── */
 .cap-pop { position: absolute; left: -6px; top: -26px; pointer-events: none; overflow: visible; animation: cap-fade 0.9s ease-out forwards; }
-.cap-cap { animation: cap-off 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; transform-origin: 67px 15px; }
-@keyframes cap-off { 0% { transform: none; } 40% { transform: translateX(6px); } 100% { transform: translate(22px, -14px) rotate(35deg); } }
-@keyframes cap-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+.cap-cap { animation: cap-off 0.45s ease-out forwards; transform-origin: 67px 15px; }
+@keyframes cap-off { from { transform: none; } to { transform: translate(14px, -8px) rotate(20deg); } }
+@keyframes cap-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .cover-hint { position: absolute; bottom: 14px; pointer-events: none; }
 
 /* ───────── 통계 ───────── */
@@ -884,16 +876,16 @@ rect.s-heat.is-link { cursor: pointer; }
 .notice {
   position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%) rotate(0.6deg);
   width: min(560px, calc(100vw - 24px)); padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  font-size: 13px; z-index: 45; background-color: #fdf7e4; animation: notice-in 0.4s ease-out;
+  font-size: 13px; z-index: 45; background-color: #fdf7e4; animation: notice-in 0.2s ease-out;
 }
 .notice > span { flex: 1 1 220px; line-height: 1.45; }
-@keyframes notice-in { from { opacity: 0; transform: translate(-50%, -12px) rotate(0.6deg); } }
+@keyframes notice-in { from { opacity: 0; } }
 .backup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .backup-row .font-opt { cursor: pointer; }
 .backup-row .font-opt { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; font-size: 15px; }
 
 /* 표지를 덮은 동안 양면의 왼쪽 장은 숨김 → 닫힌 책처럼. 열리면 서서히 나타남 */
-.page--left, .spread-gutter { transition: opacity 0.5s ease 0.3s; }
+.page--left, .spread-gutter { transition: opacity 0.3s ease-out; }
 .notebook:has(.cover:not(.is-opening)) .page--left,
 .notebook:has(.cover:not(.is-opening)) .spread-gutter { opacity: 0; transition: none; }
 
@@ -932,8 +924,7 @@ rect.s-heat.is-link { cursor: pointer; }
 .music-dur { white-space: nowrap; }
 .music-toggle { position: relative; }
 .music-toggle.is-playing { color: #b5322a; border-color: #b5322a; }
-.music-toggle.is-playing::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #b5322a; animation: music-dot 1.4s ease-in-out infinite; }
-@keyframes music-dot { 50% { opacity: 0.25; } }
+.music-toggle.is-playing::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #b5322a; }
 .focus-music { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 4px; }
 .focus-music .music-btn { width: 34px; height: 34px; font-size: 12px; }
 .focus-music-title { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -941,3 +932,8 @@ rect.s-heat.is-link { cursor: pointer; }
 .music-count { font-weight: 400; margin-left: 4px; }
 .music-album-h .link-btn { font-size: 11px; letter-spacing: 0; }
 .music-empty { margin: 4px 0 8px; }
+
+/* 시스템에서 '동작 줄이기'를 켜면 모든 움직임을 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
