@@ -4,7 +4,8 @@
  * → 지금은 SVG, 나중에 실제 스캔 PNG로 바꿀 땐 이 파일의 경로만 교체하면 된다.
  */
 
-const base = import.meta.env.BASE_URL;
+// CSS 변수(url(...))로 넘기면 상대경로가 CSS 파일 기준으로 풀리므로 절대 주소로 만든다
+const base = typeof document !== 'undefined' ? new URL(import.meta.env.BASE_URL, document.baseURI).href : import.meta.env.BASE_URL;
 
 export type PaperTheme = 'cream' | 'white' | 'kraft';
 
