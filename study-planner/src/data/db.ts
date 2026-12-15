@@ -51,6 +51,15 @@ export interface Goal {
   start: DateKey;
   text: string;
   subjectTargets: Record<string, number>; // subjectId → 목표 분
+  todos?: WeekTodo[]; // 주간 할 일 (요일 칸으로 내려보낼 수 있음)
+}
+
+export interface WeekTodo {
+  id: string;
+  text: string;
+  subjectId: string | null;
+  done: boolean;
+  sentTo?: DateKey;
 }
 
 export interface PlanEvent {

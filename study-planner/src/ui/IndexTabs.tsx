@@ -1,4 +1,4 @@
-export type Section = 'month' | 'week' | 'day' | 'stats';
+import type { Section } from '../core/periods';
 
 const TABS: { id: Section; label: string; color: string }[] = [
   { id: 'month', label: '월간', color: 'var(--tab-1)' },

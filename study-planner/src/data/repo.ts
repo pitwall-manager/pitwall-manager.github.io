@@ -62,3 +62,49 @@ export async function requestPersistentStorage(): Promise<boolean | null> {
   if (await navigator.storage.persisted()) return true;
   return navigator.storage.persist();
 }
+
+// ── 주간 / 월간 ──
+import type { Goal, Review, WeekTodo } from './db';
+
+const gid = (period: 'week' | 'month', start: DateKey) => `${period}:${start}`;
+
+export async function updateGoal(period: 'week' | 'month', start: DateKey, patch: Partial<Goal>) {
+  await db.transaction('rw', db.goals, async () => {
+    const id = gid(period, start);
+    const prev = await db.goals.get(id);
+    await db.goals.put({ id, period, start, text: '', subjectTargets: {}, ...prev, ...patch });
+  });
+}
+
+export async function updateReview(period: 'week' | 'month', start: DateKey, patch: Partial<Review>) {
+  await db.transaction('rw', db.reviews, async () => {
+    const id = gid(period, start);
+    const prev = await db.reviews.get(id);
+    await db.reviews.put({ id, period, start, good: '', bad: '', next: '', ...prev, ...patch });
+  });
+}
+
+export async function updateWeekTodo(start: DateKey, index: number, patch: Partial<WeekTodo>) {
+  await db.transaction('rw', db.goals, async () => {
+    const id = gid('week', start);
+    const prev = await db.goals.get(id);
+    const todos = [...(prev?.todos ?? [])];
+    while (todos.length <= index) todos.push({ id: uid(), text: '', subjectId: null, done: false });
+    todos[index] = { ...todos[index], ...patch };
+    await db.goals.put({ id, period: 'week', start, text: '', subjectTargets: {}, ...prev, todos });
+  });
+}
+
+/** 주간 할 일을 그날 일간 페이지의 빈 줄로 내려보내기 */
+export async function sendTodoToDay(start: DateKey, index: number, date: DateKey): Promise<boolean> {
+  const goal = await db.goals.get(gid('week', start));
+  const todo = goal?.todos?.[index];
+  if (!todo?.text.trim()) return false;
+  const tasks = await db.tasks.where('date').equals(date).toArray();
+  const used = new Set(tasks.filter((t) => t.text.trim() || t.subjectId).map((t) => t.slot));
+  const slot = Array.from({ length: TASK_LINES }, (_, i) => i).find((i) => !used.has(i));
+  if (slot === undefined) return false;
+  await updateTask(date, slot, { text: todo.text, subjectId: todo.subjectId });
+  await updateWeekTodo(start, index, { sentTo: date });
+  return true;
+}

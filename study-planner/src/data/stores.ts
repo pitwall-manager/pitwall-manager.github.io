@@ -28,3 +28,48 @@ export const ddayStore = createLiveStore<PlanEvent | undefined>(async (today) =>
   const list = await db.events.where('date').aboveOrEqual(today).sortBy('date');
   return list.find((e) => e.dday);
 });
+
+export interface PeriodData {
+  sessions: Session[];
+  tasks: Task[];
+  goal: import('./db').Goal | undefined;
+  review: import('./db').Review | undefined;
+  events: PlanEvent[];
+}
+
+export const goalId = (period: 'week' | 'month', start: DateKey) => `${period}:${start}`;
+
+async function loadPeriod(period: 'week' | 'month', start: DateKey, end: DateKey): Promise<PeriodData> {
+  const from = dayStart(start);
+  const to = dayEnd(end);
+  const [sessions, tasks, goal, review, events] = await Promise.all([
+    db.sessions.where('start').below(to).filter((s) => s.end === null || s.end > from).toArray(),
+    db.tasks.where('date').between(start, end, true, true).toArray(),
+    db.goals.get(goalId(period, start)),
+    db.reviews.get(goalId(period, start)),
+    db.events.where('date').between(start, end, true, true).sortBy('date'),
+  ]);
+  return { sessions, tasks, goal, review, events };
+}
+
+/** key = 주 시작(월요일) */
+export const weekStore = createLiveStore<PeriodData>((start) => {
+  const [y, m, d] = start.split('-').map(Number);
+  const end = new Date(y, m - 1, d + 6);
+  const endKey = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+  return loadPeriod('week', start, endKey);
+});
+
+/** key = 달력 첫 칸 ~ 마지막 칸 범위를 'first|gridStart|gridEnd' 로 */
+export const monthStore = createLiveStore<PeriodData>((key) => {
+  const [first, gridStart, gridEnd] = key.split('|');
+  return loadPeriod('month', first, gridEnd).then(async (p) => {
+    // 달력 앞쪽(지난달) 칸 세션도 필요
+    if (gridStart < first) {
+      const extra = await loadPeriod('month', gridStart, first);
+      const ids = new Set(p.sessions.map((s) => s.id));
+      p.sessions.push(...extra.sessions.filter((s) => !ids.has(s.id)));
+    }
+    return p;
+  });
+});

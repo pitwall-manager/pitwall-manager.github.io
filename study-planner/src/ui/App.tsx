@@ -1,12 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DESK_TEXTURE, HAND_FONTS, PAPERS } from '../assets/registry';
-import { type DateKey, todayKey } from '../core/day';
+import { type DateKey, addDays, diffDays, todayKey } from '../core/day';
+import { dateOfRef, refForDate, type PageRef, type Section } from '../core/periods';
+import { dayStore, weekStore, monthStore } from '../data/stores';
+import { DailyPage } from './DailyPage';
+import { WeekPage } from './WeekPage';
+import { MonthPage, monthKey } from './MonthPage';
+import { Page } from './Page';
+import type { Side } from './FlipBook';
 import { usePrefs } from '../data/prefs';
 import { requestPersistentStorage } from '../data/repo';
 import { FlipBook, type FlipBookHandle } from './FlipBook';
 import { PenTools } from './PenTools';
 import { DdaySheet } from './DdaySheet';
-import { IndexTabs, type Section } from './IndexTabs';
+import { IndexTabs } from './IndexTabs';
 import { PAGE_H, PAGE_W } from './layout';
 import { SettingsSheet } from './SettingsSheet';
 import { SessionSheet } from './SessionSheet';
@@ -31,7 +38,7 @@ const NAV_H = 52 + 78; // 펜 꽂이 + 타이머 카드
 export function App() {
   const prefs = usePrefs();
   const { w, h } = useViewport();
-  const [date, setDate] = useState<DateKey>(todayKey);
+  const [view, setViewRaw] = useState<PageRef>(() => refForDate('day', todayKey()));
   const [sheet, setSheet] = useState<'settings' | 'dday' | null>(null);
   const [sessionsDate, setSessionsDate] = useState<DateKey | null>(null);
   const [focus, setFocus] = useState(false);
@@ -43,6 +50,17 @@ export function App() {
   let scale = Math.min((w - PAD * 2) / (pagesW + TAB_W), (h - PAD * 2 - NAV_H) / PAGE_H);
   if (scale < 0.55) scale = (w - PAD * 2) / (pagesW + TAB_W); // 너무 작아지면 가로 맞춤 + 세로 스크롤
   scale = Math.min(scale, 1.5);
+
+  // 주간/월간 양면은 항상 왼쪽(짝수) 장부터
+  const norm = useCallback((r: PageRef): PageRef => (spread && r.section !== 'day' && r.index % 2 ? { ...r, index: r.index - 1 } : r), [spread]);
+  const setView = useCallback((r: PageRef) => setViewRaw(norm(r)), [norm]);
+  const shown = norm(view);
+  const viewDate = dateOfRef(shown);
+
+  // 지금 섹션의 옆 페이지들 미리 읽기
+  dayStore.usePrefetch(shown.section === 'day' ? Array.from({ length: 8 }, (_, i) => addDays(viewDate, i - 3)) : []);
+  weekStore.usePrefetch(shown.section === 'week' ? [-7, 0, 7, 14].map((k) => addDays(viewDate, k)) : []);
+  monthStore.usePrefetch(shown.section === 'month' ? [-1, 0, 1].map((k) => monthKey(dateOfRef({ section: 'month', index: shown.index + k * 2 }))) : []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -77,13 +95,31 @@ export function App() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  const onSection = (s: Section) => {
-    if (s !== 'day') setToast(s === 'stats' ? '통계는 6단계에서 열려요' : `${s === 'month' ? '월간' : '주간'}은 4단계에서 열려요`);
-    else book.current?.flipTo(todayKey());
+  /** 인덱스 탭: 지금 보던 날짜 근처로 */
+  const onSection = (sec: Section) => {
+    if (sec === 'stats') return setToast('통계는 6단계에서 열려요');
+    const today = todayKey();
+    const span = shown.section === 'day' ? (spread ? 2 : 1) : shown.section === 'week' ? 7 : 31;
+    const inView = diffDays(viewDate, today) >= 0 && diffDays(viewDate, today) < span;
+    const focusDate = sec === 'day' && shown.section === 'day' ? today : inView ? today : viewDate;
+    book.current?.flipTo(norm(refForDate(sec, focusDate)));
   };
+  const openDay = useCallback((d: DateKey) => book.current?.flipTo(refForDate('day', d)), []);
 
-  const openDday = () => setSheet('dday');
-  const isToday = date === todayKey();
+  const openDday = useCallback(() => setSheet('dday'), []);
+  const isToday = shown.section === 'day' && viewDate === todayKey();
+
+  const renderPage = useCallback((ref: PageRef, side: Side, interactive: boolean) => {
+    const d = dateOfRef(ref);
+    const half = (((ref.index % 2) + 2) % 2) as 0 | 1;
+    return (
+      <Page side={side}>
+        {ref.section === 'day' && <DailyPage date={d} interactive={interactive} onOpenDday={openDday} onOpenSessions={setSessionsDate} />}
+        {ref.section === 'week' && <WeekPage start={d} half={half} interactive={interactive} onOpenDay={openDay} onToast={setToast} />}
+        {ref.section === 'month' && <MonthPage first={d} half={half} interactive={interactive} onOpenDay={openDay} onAddEvent={openDday} />}
+      </Page>
+    );
+  }, [openDay, openDday]);
 
   return (
     <div className="desk">
@@ -91,21 +127,20 @@ export function App() {
         <div className="notebook" style={{ width: pagesW + TAB_W, height: PAGE_H, transform: `scale(${scale})` }}>
           <FlipBook
             ref={book}
-            anchor={date}
-            onAnchor={setDate}
+            anchor={shown}
+            onAnchor={setView}
             spread={spread}
             scale={scale}
-            onOpenDday={openDday}
-            onOpenSessions={setSessionsDate}
+            renderPage={renderPage}
             onToast={setToast}
           />
           <div className="tabs-anchor" style={{ left: pagesW }}>
-            <IndexTabs active="day" onSelect={onSection} onSettings={() => setSheet('settings')} />
+            <IndexTabs active={shown.section} onSelect={onSection} onSettings={() => setSheet('settings')} />
           </div>
         </div>
       </div>
 
-      <PenTools onToday={() => book.current?.flipTo(todayKey())} isToday={isToday} />
+      <PenTools onToday={() => book.current?.flipTo(refForDate('day', todayKey()))} isToday={isToday} />
 
       <TimerBar onFocus={() => setFocus(true)} />
 

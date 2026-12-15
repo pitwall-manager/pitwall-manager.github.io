@@ -1,11 +1,8 @@
 import { memo, useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { type DateKey, addDays, diffDays } from '../core/day';
+import { SECTION_ORDER, type PageRef } from '../core/periods';
 import { clampCorner, easeInOut, easeOut, foldGeometry, polygonCss, type Pt } from '../core/flip';
 import { getPrefs, setPrefs } from '../data/prefs';
-import { dayStore } from '../data/stores';
-import { DailyPage } from './DailyPage';
 import { PAGE_H, PAGE_W } from './layout';
-import { Page } from './Page';
 
 const W = PAGE_W;
 const H = PAGE_H;
@@ -19,39 +16,41 @@ interface Flip {
   origin: number; // 넘기는 장의 x (설계 좌표)
   cy: number;
   P: Pt;
-  current: { date: DateKey; side: Side };
-  back: { date: DateKey; side: Side; showThrough: boolean };
-  under: { date: DateKey; side: Side };
-  still?: { date: DateKey; side: Side }; // 움직이지 않는 반대쪽 장
-  target: DateKey;
+  current: { ref: PageRef; side: Side };
+  back: { ref: PageRef; side: Side; showThrough: boolean };
+  under: { ref: PageRef; side: Side };
+  still?: { ref: PageRef; side: Side }; // 움직이지 않는 반대쪽 장
+  target: PageRef;
 }
+
+export type RenderPage = (ref: PageRef, side: Side, interactive: boolean) => React.ReactNode;
+export type { Side };
+
+const at = (r: PageRef, d: number): PageRef => ({ section: r.section, index: r.index + d });
+const same = (a: PageRef, b: PageRef) => a.section === b.section && a.index === b.index;
 
 export interface FlipBookHandle {
   flip: (dir: 1 | -1) => void;
-  flipTo: (date: DateKey) => void;
+  flipTo: (ref: PageRef) => void;
 }
 
 interface Props {
-  anchor: DateKey;
-  onAnchor: (d: DateKey) => void;
+  anchor: PageRef;
+  onAnchor: (r: PageRef) => void;
   spread: boolean;
   scale: number;
-  onOpenDday: () => void;
-  onOpenSessions: (d: DateKey) => void;
+  renderPage: RenderPage;
   onToast: (msg: string) => void;
   ref?: Ref<FlipBookHandle>;
 }
 
 /** 넘김 애니메이션용 정적 사본 (입력 안 됨) */
-const PageCopy = memo(function PageCopy({ date, side }: { date: DateKey; side: Side }) {
-  return (
-    <Page side={side}>
-      <DailyPage date={date} interactive={false} />
-    </Page>
-  );
+const PageCopy = memo(function PageCopy({ section, index, side, render }: { section: PageRef['section']; index: number; side: Side; render: RenderPage }) {
+  return <>{render({ section, index }, side, false)}</>;
 });
 
-function FlipLayer({ f }: { f: Flip }) {
+function FlipLayer({ f, render }: { f: Flip; render: RenderPage }) {
+  const copy = (x: { ref: PageRef; side: Side }) => <PageCopy section={x.ref.section} index={x.ref.index} side={x.side} render={render} />;
   const g = foldGeometry(W, H, f.cy, f.P);
   const K = f.mirror ? 'scaleX(-1)' : undefined; // 거울 좌표계 안에서 글씨가 바로 보이도록
   // 뒷면: 대칭이동으로 뒤집히므로 미리 뒤집어 둔다 (비침은 뒤집힌 채로 보여야 하므로 그대로)
@@ -61,12 +60,12 @@ function FlipLayer({ f }: { f: Flip }) {
   return (
     <div className="flip" style={{ left: f.origin, transform: f.mirror ? 'scaleX(-1)' : undefined }}>
       <div className="flip-slot" style={{ transform: K }}>
-        <PageCopy date={f.under.date} side={f.under.side} />
+        {copy(f.under)}
       </div>
       {g && (
         <>
           <div className="flip-slot" style={{ transform: K, clipPath: polygonCss(g.flat) }}>
-            <PageCopy date={f.current.date} side={f.current.side} />
+            {copy(f.current)}
           </div>
           {/* 넘어가는 면 아래 드리우는 그림자 */}
           <svg className="flip-svg" width={W} height={H}>
@@ -84,10 +83,10 @@ function FlipLayer({ f }: { f: Flip }) {
                 {f.back.showThrough ? (
                   <div className="page page--single flip-backpaper">
                     <div className="page-paper" />
-                    <div className="flip-ghost"><PageCopy date={f.back.date} side={f.back.side} /></div>
+                    <div className="flip-ghost">{copy(f.back)}</div>
                   </div>
                 ) : (
-                  <PageCopy date={f.back.date} side={f.back.side} />
+                  copy(f.back)
                 )}
               </div>
               {/* 휨: 접힌 선 쪽은 어둡고, 조금 떨어진 곳은 빛을 받아 밝게 */}
@@ -111,53 +110,49 @@ function FlipLayer({ f }: { f: Flip }) {
   );
 }
 
-export function FlipBook({ anchor, onAnchor, spread, scale, onOpenDday, onOpenSessions, onToast, ref }: Props) {
+export function FlipBook({ anchor, onAnchor, spread, scale, renderPage, onToast, ref }: Props) {
   const [flipState, setFlip] = useState<Flip | null>(null);
   const [simpleAnim, setSimpleAnim] = useState<'next' | 'prev' | null>(null);
   const busy = useRef(false);
   const nbRef = useRef<HTMLDivElement>(null);
   const step = spread ? 2 : 1;
 
-  // 옆 페이지 미리 읽기 → 넘길 때 빈 화면 없이
-  const around = Array.from({ length: 8 }, (_, i) => addDays(anchor, i - 3));
-  dayStore.usePrefetch(around);
-
   const simple = () => getPrefs().flip === 'simple';
 
   /** 넘김 설정 만들기 */
-  const makeFlip = useCallback((dir: 1 | -1, cy: number, from: DateKey = anchor, to?: DateKey): Flip => {
-    const target = to ?? addDays(from, dir * step);
+  const makeFlip = useCallback((dir: 1 | -1, cy: number, from: PageRef = anchor, to?: PageRef): Flip => {
+    const target = to ?? at(from, dir * step);
     if (spread) {
       if (dir === 1) {
         return {
           kind: 'curl', mirror: false, origin: W, cy, P: { x: W, y: cy }, target,
-          still: { date: from, side: 'left' },
-          current: { date: addDays(from, 1), side: 'right' },
-          back: { date: target, side: 'left', showThrough: false },
-          under: { date: addDays(target, 1), side: 'right' },
+          still: { ref: from, side: 'left' },
+          current: { ref: at(from, 1), side: 'right' },
+          back: { ref: target, side: 'left', showThrough: false },
+          under: { ref: at(target, 1), side: 'right' },
         };
       }
       return {
         kind: 'curl', mirror: true, origin: 0, cy, P: { x: W, y: cy }, target,
-        still: { date: addDays(from, 1), side: 'right' },
-        current: { date: from, side: 'left' },
-        back: { date: addDays(target, 1), side: 'right', showThrough: false },
-        under: { date: target, side: 'left' },
+        still: { ref: at(from, 1), side: 'right' },
+        current: { ref: from, side: 'left' },
+        back: { ref: at(target, 1), side: 'right', showThrough: false },
+        under: { ref: target, side: 'left' },
       };
     }
     if (dir === 1) {
       return {
         kind: 'curl', mirror: false, origin: 0, cy, P: { x: W, y: cy }, target,
-        current: { date: from, side: 'single' },
-        back: { date: from, side: 'single', showThrough: true },
-        under: { date: target, side: 'single' },
+        current: { ref: from, side: 'single' },
+        back: { ref: from, side: 'single', showThrough: true },
+        under: { ref: target, side: 'single' },
       };
     }
     return {
       kind: 'reverse', mirror: false, origin: 0, cy, P: { x: -W, y: cy }, target,
-      current: { date: target, side: 'single' },
-      back: { date: target, side: 'single', showThrough: true },
-      under: { date: from, side: 'single' },
+      current: { ref: target, side: 'single' },
+      back: { ref: target, side: 'single', showThrough: true },
+      under: { ref: from, side: 'single' },
     };
   }, [anchor, spread, step]);
 
@@ -195,7 +190,7 @@ export function FlipBook({ anchor, onAnchor, spread, scale, onOpenDday, onOpenSe
   const endOf = (f: Flip): Pt => (f.kind === 'reverse' ? { x: W, y: f.cy } : { x: -W, y: f.cy });
   const startOf = (f: Flip): Pt => (f.kind === 'reverse' ? { x: -W, y: f.cy } : { x: W, y: f.cy });
 
-  const runSimple = async (dir: 1 | -1, target: DateKey) => {
+  const runSimple = async (dir: 1 | -1, target: PageRef) => {
     onAnchor(target);
     setSimpleAnim(dir === 1 ? 'next' : 'prev');
     await new Promise((r) => setTimeout(r, 260));
@@ -203,8 +198,8 @@ export function FlipBook({ anchor, onAnchor, spread, scale, onOpenDday, onOpenSe
   };
 
   /** 자동 넘김 (화살표 키 / 탭 / 인덱스 이동) */
-  const autoFlip = async (dir: 1 | -1, from: DateKey, to?: DateKey, ms = 560) => {
-    const target = to ?? addDays(from, dir * step);
+  const autoFlip = async (dir: 1 | -1, from: PageRef, to?: PageRef, ms = 560) => {
+    const target = to ?? at(from, dir * step);
     if (simple()) return runSimple(dir, target);
     let f = makeFlip(dir, H, from, target);
     setFlip(f);
@@ -223,20 +218,26 @@ export function FlipBook({ anchor, onAnchor, spread, scale, onOpenDday, onOpenSe
     }
   };
 
-  /** 멀리 이동: 여러 장 촤르륵 */
-  const flipTo = async (date: DateKey) => {
-    if (busy.current) return;
-    const dist = diffDays(anchor, date);
-    if (dist === 0) return;
-    const dir = dist > 0 ? 1 : -1;
+  /** 멀리 이동 / 다른 섹션: 여러 장 촤르륵 */
+  const flipTo = async (target: PageRef) => {
+    if (busy.current || same(target, anchor)) return;
+    const cross = target.section !== anchor.section;
+    const dist = target.index - anchor.index;
+    const dir: 1 | -1 = cross
+      ? SECTION_ORDER.indexOf(target.section) > SECTION_ORDER.indexOf(anchor.section) ? 1 : -1
+      : dist > 0 ? 1 : -1;
     busy.current = true;
     try {
-      if (Math.abs(dist) <= step) return await autoFlip(dir, anchor, date);
-      if (simple()) return await runSimple(dir, date);
-      const n = Math.min(6, Math.ceil(Math.abs(dist) / step));
+      if (!cross && Math.abs(dist) <= step) return await autoFlip(dir, anchor, target);
+      if (simple()) return await runSimple(dir, target);
+      const n = cross ? 4 : Math.min(6, Math.ceil(Math.abs(dist) / step));
       let from = anchor;
       for (let i = 1; i <= n; i++) {
-        const to = i === n ? date : addDays(anchor, Math.round((dist * i) / n));
+        let to: PageRef;
+        if (i === n) to = target;
+        else if (cross) to = i <= n / 2 ? at(anchor, dir * step * i) : at(target, -dir * step * (n - i));
+        else to = at(anchor, Math.round((dist * i) / n / step) * step);
+        if (same(to, from)) continue;
         await autoFlip(dir, from, to, i === n ? 420 : 150);
         from = to;
       }
@@ -323,23 +324,19 @@ export function FlipBook({ anchor, onAnchor, spread, scale, onOpenDday, onOpenSe
   });
 
   const pagesW = spread ? W * 2 : W;
-  const live = (date: DateKey, side: Side) => (
-    <Page side={side} key={`${side}-${date}`}>
-      <DailyPage date={date} onOpenDday={onOpenDday} onOpenSessions={onOpenSessions} />
-    </Page>
-  );
+  const live = (ref: PageRef, side: Side) => <div key={`${side}-${ref.section}-${ref.index}`} className="live-slot">{renderPage(ref, side, true)}</div>;
 
   return (
     <div ref={nbRef} className={`notebook-pages ${simpleAnim ? `simple-${simpleAnim}` : ''}`} style={{ width: pagesW, height: H }}>
       {flipState ? (
         <>
-          {flipState.still && <PageCopy date={flipState.still.date} side={flipState.still.side} />}
-          <FlipLayer f={flipState} />
+          {flipState.still && <PageCopy section={flipState.still.ref.section} index={flipState.still.ref.index} side={flipState.still.side} render={renderPage} />}
+          <FlipLayer f={flipState} render={renderPage} />
         </>
       ) : spread ? (
         <>
           {live(anchor, 'left')}
-          {live(addDays(anchor, 1), 'right')}
+          {live(at(anchor, 1), 'right')}
         </>
       ) : (
         live(anchor, 'single')
