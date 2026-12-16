@@ -46,9 +46,10 @@ jobs:
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
             echo "signed with release key"
           else
-            echo "::warning::서명 키 Secret이 없어 임시 키로 서명합니다. 다음 빌드는 기존 앱 위에 덮어 설치되지 않습니다."
+            echo "::warning::서명 키 Secret이 없어 임시 키로 서명합니다. 기존 앱 위에 덮어 설치되지 않으므로 Release에는 올리지 않고 Artifact로만 남깁니다."
           fi
 
       - name: Build APK
@@ -71,7 +72,9 @@ jobs:
           name: study-planner-apk
           path: ${{ runner.temp }}/study-planner.apk
 
+      # 정식 서명 키로 만든 APK만 Release에 올린다 (임시 키 APK는 업데이트 설치가 안 됨)
       - name: Release
+        if: env.SIGNED == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
