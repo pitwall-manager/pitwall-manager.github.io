@@ -1,0 +1,17 @@
+{
+  "name": "공부 플래너",
+  "short_name": "플래너",
+  "description": "종이 느낌 그대로, 형광펜으로 칠하는 공부 플래너",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#5f5144",
+  "theme_color": "#5f5144",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
