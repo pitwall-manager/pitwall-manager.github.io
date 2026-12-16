@@ -2,6 +2,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
 :root {
+  color-scheme: only light;
   --print-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', system-ui, sans-serif;
   --hand-family: 'Nanum Pen Script';
   --hand-size: 21px;
@@ -936,4 +937,9 @@ rect.s-heat.is-link { cursor: pointer; }
 /* 시스템에서 '동작 줄이기'를 켜면 모든 움직임을 끈다 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* 브라우저의 '강제 다크 모드'가 종이 색을 뒤집지 않도록: 이 앱은 항상 종이(밝은) 화면 */
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: only light; }
 }
